@@ -48,9 +48,7 @@ export function ResetPasswordPage({ token, onChanged }: ResetPasswordPageProps) 
     }
   }
 
-  // A newer link opened in the same tab changes only the fragment, so the page stays mounted.
-  const isOver = change.data?.kind === 'link-not-found' && change.variables?.token === token;
-  if (token === '' || isOver) {
+  if (token === '' || change.data?.kind === 'link-not-found') {
     return (
       <AccessPage title="This link no longer works">
         <output>A link works once, for an hour, and only the newest one does.</output>

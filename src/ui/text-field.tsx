@@ -35,6 +35,7 @@ export function TextField({
         type={type}
         autoComplete={autoComplete}
         value={value}
+        required
         onChange={(event) => {
           onChange(event.target.value);
         }}

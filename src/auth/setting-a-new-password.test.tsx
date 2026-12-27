@@ -36,6 +36,13 @@ test('a new password signs out the tabs of this browser', async () => {
   expect(queryClient.getQueryCache().getAll()).toEqual([]);
 });
 
+test('the password is announced as required', async () => {
+  playMonolith('signed-out');
+  open('/reset-password#4c85');
+
+  expect(await screen.findByLabelText('New password')).toBeRequired();
+});
+
 test('a short password is not sent', async () => {
   const session = playMonolith('signed-out');
   const { user } = open('/reset-password#4c85');
@@ -74,6 +81,35 @@ test('a link that is over offers a new one', async () => {
   await user.click(screen.getByRole('link', { name: 'Get a new link' }));
   expect(await screen.findByRole('button', { name: 'Send the link' })).toBeVisible();
   expect(address()).toBe('/forgot-password');
+});
+
+test('a newer link in the same tab starts with an empty password', async () => {
+  const session = playMonolith('signed-out');
+  const { user, router } = open('/reset-password#4c85');
+  await user.type(await screen.findByLabelText('New password'), 'plum-anchor');
+
+  await router.navigate({ to: '/reset-password', hash: '9e17' });
+
+  await waitFor(() => {
+    expect(screen.getByLabelText('New password')).toHaveValue('');
+  });
+  await user.type(screen.getByLabelText('New password'), 'violet-harbour{Enter}');
+  expect(await signInPage()).toBeVisible();
+  expect(session.passwordResetBodies).toEqual([{ token: '9e17', password: 'violet-harbour' }]);
+});
+
+test('a newer link in the same tab works after one that is over', async () => {
+  const session = playMonolith('signed-out');
+  session.passwordReset = 'link-not-found';
+  const { user, router } = open('/reset-password#4c85');
+  await user.type(await screen.findByLabelText('New password'), 'plum-anchor{Enter}');
+  expect(await deadLinkPage()).toBeVisible();
+
+  session.passwordReset = 'accepted';
+  await router.navigate({ to: '/reset-password', hash: '9e17' });
+
+  await user.type(await screen.findByLabelText('New password'), 'plum-anchor{Enter}');
+  expect(await signInPage()).toBeVisible();
 });
 
 test('an address without the link’s secret offers a new link', async () => {

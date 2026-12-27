@@ -12,6 +12,9 @@ function ResetPassword() {
 
   return (
     <ResetPasswordPage
+      // A newer link opened in the same tab changes only the fragment: the form starts anew, so
+      // that a password typed for one account is never set for another.
+      key={token}
       token={token}
       onChanged={() => {
         signOutChannel.announce();
