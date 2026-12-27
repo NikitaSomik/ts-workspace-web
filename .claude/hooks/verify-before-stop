@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stop hook: while `make verify-fast` fails on what the branch changed, Claude keeps working.
+cd "$CLAUDE_PROJECT_DIR" || exit 0
+
+base=$(git merge-base HEAD origin/main 2>/dev/null || echo HEAD)
+if git diff --quiet "$base" && [ -z "$(git ls-files --others --exclude-standard)" ]; then
+    exit 0
+fi
+
+make --no-print-directory verify-fast >&2 || exit 2

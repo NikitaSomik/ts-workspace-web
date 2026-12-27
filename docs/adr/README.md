@@ -1,0 +1,42 @@
+# Architecture Decision Records
+
+Each record captures one decision: the context that forced it, what was chosen, the
+alternatives that lost and why, and what the choice costs.
+
+The format is Michael Nygard's original ADR, extended with the "considered options" section
+from [MADR](https://adr.github.io/madr/).
+
+These are the decisions inside the web client. A decision that changes a service, or the
+contract with it, is recorded in that service's repository, most of them in the
+[monolith's](https://github.com/NikitaSomik/php-workspace-service/blob/main/docs/adr/README.md).
+
+A decision that was later revised is not deleted. It is marked as superseded and links to
+the record that replaced it, so the history of how the design got here stays readable. A
+decision withdrawn without a replacement is marked as deprecated.
+
+Dates come from git history, and every record links the pull request that implemented it.
+New records follow [the template](template.md), one decision each, and are written or
+updated in the same pull request as the code. "Alternatives considered" lists only the
+options that were really weighed. A new record gets a row in the table below.
+
+A later change to a fact of an accepted record, which leaves its decision standing, is a
+dated note in place: *Extended on 2026-11-20, in #12: …*. A changed decision is a new record
+that supersedes the old one.
+
+Statuses:
+
+- **proposed** — written down, not implemented yet
+- **accepted** — in force, matches the code
+- **deprecated** — withdrawn, nothing replaced it
+- **superseded** — replaced by the linked record
+
+| # | Decision | Status | Date |
+|---|---|---|---|
+| [0001](0001-the-frontend-is-a-react-spa-in-its-own-repository.md) | The frontend is a React SPA in its own repository, served from the platform's origin | proposed | YYYY-MM-DD |
+| [0002](0002-api-types-are-generated-from-the-services-openapi-files.md) | API types are generated from the services' OpenAPI files | accepted | YYYY-MM-DD |
+| [0003](0003-tanstack-query-holds-the-servers-answers-and-the-url-what-the-user-looks-at.md) | TanStack Query holds what the server said, the URL holds what the user looks at | accepted | YYYY-MM-DD |
+| [0004](0004-components-are-ours-on-base-ui-with-css-modules-and-tokens.md) | Components are ours, on Base UI, with CSS Modules and design tokens | accepted | YYYY-MM-DD |
+| [0005](0005-an-expired-session-is-refreshed-once-and-the-request-is-repeated.md) | An expired session is refreshed once, and the request is repeated | accepted | YYYY-MM-DD |
+| [0006](0006-the-meeting-room-is-our-interface-on-livekits-client.md) | The meeting room is our interface on LiveKit's client, loaded on its own | proposed | YYYY-MM-DD |
+| [0007](0007-tests-follow-the-users-path-and-accessibility-is-a-check.md) | Tests follow the user's path, and accessibility is a check in CI | accepted | YYYY-MM-DD |
+| [0008](0008-typescript-7-checks-the-types-and-oxlint-checks-the-code.md) | TypeScript 7 checks the types and Oxlint checks the code | accepted | YYYY-MM-DD |

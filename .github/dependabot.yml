@@ -1,0 +1,32 @@
+version: 2
+updates:
+  - package-ecosystem: 'npm'
+    directories:
+      - '/'
+      - '/tools/openapi-types'
+    schedule:
+      interval: 'weekly'
+    groups:
+      dependencies:
+        applies-to: version-updates
+        patterns:
+          - '*'
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+    ignore:
+      # The generator declares TypeScript 5 as its peer (ADR 0002); the application's TypeScript
+      # moves by hand with oxlint-tsgolint when its major changes (ADR 0008).
+      - dependency-name: 'typescript'
+        update-types:
+          - 'version-update:semver-major'
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    groups:
+      github-actions:
+        patterns:
+          - '*'

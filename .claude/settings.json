@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(make help)",
+      "Bash(make install)",
+      "Bash(make verify)",
+      "Bash(make verify-fast)",
+      "Bash(make fmt)",
+      "Bash(make lint)",
+      "Bash(make typecheck)",
+      "Bash(make test)",
+      "Bash(make build)",
+      "Bash(make e2e)",
+      "Bash(pnpm exec vitest run:*)",
+      "Bash(pnpm exec tsc:*)",
+      "Bash(pnpm exec oxlint:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(pnpm add:*)",
+      "Bash(pnpm update:*)"
+    ],
+    "deny": [
+      "Edit(/.oxlintrc.json)",
+      "Edit(/.stylelintrc.json)",
+      "Edit(/.prettierrc.json)",
+      "Edit(/.prettierignore)",
+      "Edit(/tsconfig.base.json)",
+      "Edit(/tsconfig.json)",
+      "Edit(/e2e/tsconfig.json)",
+      "Edit(/playwright.config.ts)",
+      "Edit(/src/api/generated/**)",
+      "Edit(/src/routeTree.gen.ts)",
+      "Edit(/Makefile)",
+      "Edit(/bin/**)",
+      "Edit(/.github/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/hooks/**)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-edited-file",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verify-before-stop",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+dist
+contracts
+src/api/generated
+src/routeTree.gen.ts
+pnpm-lock.yaml
+*.md
