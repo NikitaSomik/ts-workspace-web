@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install the locked dependencies
+        run: make install
+
+      - name: Refuse switched-off checks
+        run: make suppressions
+
+      - name: Check the generated types
+        run: make check-types
+
+      - name: Check formatting
+        run: make check-fmt
+
+      - name: Run TypeScript
+        run: make typecheck
+
+      - name: Run Oxlint and Stylelint
+        run: make lint
+
+      - name: Run the unit and screen tests
+        run: make test
+
+      - name: Check dependencies for known vulnerabilities
+        run: make audit
+
+      - name: Build
+        run: make build
+
+  e2e:
+    name: End to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Read which monolith the contract is from
+        id: monolith
+        run: echo "commit=$(cat contracts/monolith/COMMIT)" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the monolith
+        uses: actions/checkout@v7
+        with:
+          repository: NikitaSomik/php-workspace-service
+          ref: ${{ steps.monolith.outputs.commit }}
+          path: monolith
+
+      # The app runs as the owner of the checkout, or it could not write vendor/ there.
+      - name: Start the monolith
+        working-directory: monolith
+        run: |
+          env UID="$(id -u)" GID="$(id -g)" make build
+          docker compose run --rm --no-deps app composer install --no-interaction --prefer-dist
+          make up
+          docker compose exec -T app php bin/console lexik:jwt:generate-keypair --skip-if-exists
+          docker compose exec -T app php bin/console doctrine:migrations:migrate --no-interaction
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install the locked dependencies
+        run: make install
+
+      - name: Install the browser
+        run: make browser
+
+      - name: Walk the main path
+        run: make e2e
+
+      - name: Keep the traces of a failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: test-results
