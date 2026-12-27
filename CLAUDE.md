@@ -14,10 +14,9 @@ service are recorded in its repository; decisions inside the client are recorded
 - Open questions are settled before coding, not guessed. Where there is a choice, Claude
   lays out the options with their cost and recommends one. "Not needed now" is a valid
   answer when it names the signal that would make it needed.
-- A change that involves decisions is built in phases: an approved plan with its cases, tests
-  first, code, verify, reviews, report. A typo, a rename or a comment is made directly. This
-  repository has no skills of its own yet: the monolith's `implement` and `pr` are followed,
-  with the commands and rules of this file.
+- A change that involves decisions is built with the `implement` skill: an approved plan with
+  its cases, one test and its code at a time (`tdd`), checks, reviews, report. A typo, a rename
+  or a comment is made directly.
 - A decision worth keeping gets an ADR: Context / Decision / Alternatives considered /
   Consequences, updated in the same pull request as the code.
 - Everything in the repository is in English: code, comments, ADRs, commits, pull requests,
@@ -33,8 +32,8 @@ service are recorded in its repository; decisions inside the client are recorded
   request's title is its commit line. Author `Mykyta <nikitasomusev@gmail.com>` (Nikita),
   unsigned (`git -c commit.gpgsign=false commit`). The area is a folder of `src/` or `docs`,
   `ci`, `claude`.
-- Pull requests carry no Claude attribution or "Generated with" line; do not assign Nikita or
-  request his review.
+- Pull requests are described with the `pr` skill: no Claude attribution or "Generated
+  with" line; do not assign Nikita or request his review.
 
 ## Commands
 
@@ -51,6 +50,13 @@ Node and pnpm run on the host; `package.json` names pnpm's version and pnpm fetc
 - `make contracts`: copy the monolith's OpenAPI file and generate the types.
 - One test: `pnpm exec vitest run src/auth/signing-in.test.tsx -t 'leads back'`
 
+The router ships skills written for the installed version. Read the one that fits before a
+route, a search parameter, a loader, a guard or an error page is changed; they are in
+`$(realpath node_modules/@tanstack/react-router)/`: `skills/compositions/router-query` for the
+work with TanStack Query, and `../router-core/skills/router-core/<topic>` for `auth-and-guards`,
+`data-loading`, `navigation`, `not-found-and-errors`, `search-params` and `type-safety`. Where
+one differs from an ADR, the ADR holds.
+
 ## Done means
 
 - `make verify` is green, and the report shows the commands and their output, not
@@ -60,11 +66,11 @@ Node and pnpm run on the host; `package.json` names pnpm's version and pnpm fetc
 - A failing check is fixed in the code. Checks are never loosened: no edits to their configs,
   no comment that disables a rule, no `@ts-expect-error`, no skipped test, no test
   expectation changed to fit the code unless the change of behaviour was agreed.
-- A new screen is looked at in a browser, in both themes, wide and on a phone, and walked with
-  the keyboard.
-- Before a change is shown for a pull request it goes through `/code-review` and
-  `/security-review`, run from this repository's directory, and each finding is fixed or
-  answered.
+- A new or changed screen has been through the `check-screen` skill: in a browser, in both
+  themes, at the widths and with the data that break it, and with the keyboard.
+- Before a change is shown for a pull request it goes through `project-review`,
+  `/code-review` and `/security-review`, run from this repository's directory, and each finding
+  is fixed or answered. `project-review` gets `repo: <its path>`.
 
 ## Rules the code does not show at a glance
 
