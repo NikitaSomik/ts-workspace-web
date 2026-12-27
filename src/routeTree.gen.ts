@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignedInIndexRouteImport } from './routes/_signed-in.index'
 import { Route as SignedInWorkspacesWorkspaceIdRouteImport } from './routes/_signed-in.workspaces.$workspaceId'
+import { Route as SignedInWorkspacesNewRouteImport } from './routes/_signed-in.workspaces.new'
 import { Route as SignedInWorkspacesWorkspaceIdIndexRouteImport } from './routes/_signed-in.workspaces.$workspaceId.index'
 import { Route as SignedInWorkspacesWorkspaceIdTasksRouteImport } from './routes/_signed-in.workspaces.$workspaceId.tasks'
 import { Route as SignedInWorkspacesWorkspaceIdTasksTaskIdRouteImport } from './routes/_signed-in.workspaces.$workspaceId.tasks.$taskId'
@@ -56,6 +57,11 @@ const SignedInWorkspacesWorkspaceIdRoute =
     path: '/workspaces/$workspaceId',
     getParentRoute: () => SignedInRoute,
   } as any)
+const SignedInWorkspacesNewRoute = SignedInWorkspacesNewRouteImport.update({
+  id: '/workspaces/new',
+  path: '/workspaces/new',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const SignedInWorkspacesWorkspaceIdIndexRoute =
   SignedInWorkspacesWorkspaceIdIndexRouteImport.update({
     id: '/',
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/workspaces/$workspaceId': typeof SignedInWorkspacesWorkspaceIdRouteWithChildren
+  '/workspaces/new': typeof SignedInWorkspacesNewRoute
   '/workspaces/$workspaceId/tasks': typeof SignedInWorkspacesWorkspaceIdTasksRouteWithChildren
   '/workspaces/$workspaceId/': typeof SignedInWorkspacesWorkspaceIdIndexRoute
   '/workspaces/$workspaceId/tasks/$taskId': typeof SignedInWorkspacesWorkspaceIdTasksTaskIdRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/': typeof SignedInIndexRoute
+  '/workspaces/new': typeof SignedInWorkspacesNewRoute
   '/workspaces/$workspaceId/tasks': typeof SignedInWorkspacesWorkspaceIdTasksRouteWithChildren
   '/workspaces/$workspaceId': typeof SignedInWorkspacesWorkspaceIdIndexRoute
   '/workspaces/$workspaceId/tasks/$taskId': typeof SignedInWorkspacesWorkspaceIdTasksTaskIdRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_signed-in/': typeof SignedInIndexRoute
   '/_signed-in/workspaces/$workspaceId': typeof SignedInWorkspacesWorkspaceIdRouteWithChildren
+  '/_signed-in/workspaces/new': typeof SignedInWorkspacesNewRoute
   '/_signed-in/workspaces/$workspaceId/tasks': typeof SignedInWorkspacesWorkspaceIdTasksRouteWithChildren
   '/_signed-in/workspaces/$workspaceId/': typeof SignedInWorkspacesWorkspaceIdIndexRoute
   '/_signed-in/workspaces/$workspaceId/tasks/$taskId': typeof SignedInWorkspacesWorkspaceIdTasksTaskIdRoute
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/workspaces/$workspaceId'
+    | '/workspaces/new'
     | '/workspaces/$workspaceId/tasks'
     | '/workspaces/$workspaceId/'
     | '/workspaces/$workspaceId/tasks/$taskId'
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/'
+    | '/workspaces/new'
     | '/workspaces/$workspaceId/tasks'
     | '/workspaces/$workspaceId'
     | '/workspaces/$workspaceId/tasks/$taskId'
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/_signed-in/'
     | '/_signed-in/workspaces/$workspaceId'
+    | '/_signed-in/workspaces/new'
     | '/_signed-in/workspaces/$workspaceId/tasks'
     | '/_signed-in/workspaces/$workspaceId/'
     | '/_signed-in/workspaces/$workspaceId/tasks/$taskId'
@@ -214,6 +226,13 @@ declare module '@tanstack/react-router' {
       path: '/workspaces/$workspaceId'
       fullPath: '/workspaces/$workspaceId'
       preLoaderRoute: typeof SignedInWorkspacesWorkspaceIdRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/workspaces/new': {
+      id: '/_signed-in/workspaces/new'
+      path: '/workspaces/new'
+      fullPath: '/workspaces/new'
+      preLoaderRoute: typeof SignedInWorkspacesNewRouteImport
       parentRoute: typeof SignedInRoute
     }
     '/_signed-in/workspaces/$workspaceId/': {
@@ -286,12 +305,14 @@ const SignedInWorkspacesWorkspaceIdRouteWithChildren =
 interface SignedInRouteChildren {
   SignedInIndexRoute: typeof SignedInIndexRoute
   SignedInWorkspacesWorkspaceIdRoute: typeof SignedInWorkspacesWorkspaceIdRouteWithChildren
+  SignedInWorkspacesNewRoute: typeof SignedInWorkspacesNewRoute
 }
 
 const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInIndexRoute: SignedInIndexRoute,
   SignedInWorkspacesWorkspaceIdRoute:
     SignedInWorkspacesWorkspaceIdRouteWithChildren,
+  SignedInWorkspacesNewRoute: SignedInWorkspacesNewRoute,
 }
 
 const SignedInRouteWithChildren = SignedInRoute._addFileChildren(

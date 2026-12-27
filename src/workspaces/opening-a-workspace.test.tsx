@@ -55,14 +55,15 @@ test('the menu switches to another workspace', async () => {
   expect(address()).toBe(tasksOf(personal));
 });
 
-test('the only workspace has a name and no menu', async () => {
+test('the only workspace is named in its menu', async () => {
   const session = playMonolith('signed-in');
   session.workspaces = [personal];
   open(tasksOf(personal));
   await tasksPage();
 
-  expect(within(screen.getByRole('banner')).getByText('Personal')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Personal' })).not.toBeInTheDocument();
+  expect(
+    within(screen.getByRole('banner')).getByRole('button', { name: 'Personal' }),
+  ).toBeVisible();
 });
 
 test('a workspace out of reach is not told from a missing one', async () => {
