@@ -16,7 +16,6 @@ import { Message } from '../ui/message';
 import { WorkspaceMenu } from '../workspaces/workspace-menu';
 import { WorkspaceNav } from '../workspaces/workspace-nav';
 import { workspacesQuery } from '../workspaces/workspaces';
-import styles from './_signed-in.module.css';
 
 export const Route = createFileRoute('/_signed-in')({
   beforeLoad: async ({ context, location }) => {
@@ -58,12 +57,13 @@ function Workplace({ user }: { user: User }) {
   });
 
   return (
-    <div className={styles['app']}>
-      <header className={styles['side']}>
+    <div className="group/app min-h-screen max-md:pb-14 md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+      {/* On a phone an open panel covers the screen, and nothing behind it is reached by Tab. */}
+      <header className="flex items-center justify-between bg-sidebar px-3 py-2 max-md:border-b max-md:group-has-data-panel/app:invisible md:sticky md:top-0 md:z-10 md:h-screen md:flex-col md:items-stretch md:self-start md:border-r md:py-4">
         {workspace === undefined ? (
-          <div className={styles['brand']}>Workspace</div>
+          <div className="p-2 font-semibold">Workspace</div>
         ) : (
-          <div className={styles['place']}>
+          <div className="min-w-0">
             <WorkspaceMenu current={workspace} workspaces={workspaces} />
             <WorkspaceNav workspaceId={workspace.id} showsOwnTasks={assignee === 'me'} />
           </div>
@@ -75,7 +75,7 @@ function Workplace({ user }: { user: User }) {
           }}
         />
       </header>
-      <main className={styles['work']}>
+      <main className="min-w-0">
         {leaving.isError && (
           <Message>You’re still signed in: Workspace isn’t answering. Try again.</Message>
         )}

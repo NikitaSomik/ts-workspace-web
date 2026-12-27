@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import styles from './field.module.css';
+import { Field as FieldFrame, FieldDescription, FieldLabel } from '#components/ui/field';
 
 type Note = { hint?: string | undefined; error: ReactNode };
 
@@ -19,20 +19,18 @@ type FieldProps = Note & { controlId: string; label: string; children: ReactNode
 /** A labelled control with its hint, or with the reason it is refused in place of the hint. */
 export function Field({ controlId, label, hint, error, children }: FieldProps) {
   return (
-    <div className={styles['field']}>
-      <label htmlFor={controlId}>{label}</label>
+    <FieldFrame className="gap-2">
+      <FieldLabel htmlFor={controlId}>{label}</FieldLabel>
       {children}
       {error !== undefined && (
-        <span className={styles['error']} id={noteIdOf(controlId)}>
+        <p className="text-destructive" id={noteIdOf(controlId)}>
           {error}
-        </span>
+        </p>
       )}
       {error === undefined && hint !== undefined && (
-        <span className={styles['hint']} id={noteIdOf(controlId)}>
-          {hint}
-        </span>
+        <FieldDescription id={noteIdOf(controlId)}>{hint}</FieldDescription>
       )}
-    </div>
+    </FieldFrame>
   );
 }
 

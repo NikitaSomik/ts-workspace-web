@@ -1,8 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router';
+import { XIcon } from 'lucide-react';
 import { useEffect, type ReactNode, type RefObject } from 'react';
-import { CloseIcon } from '../ui/icons';
+import { buttonVariants } from '#components/ui/button';
 import { focusPageTitle } from '../ui/page-title';
-import styles from './panel.module.css';
 
 type PanelProps = {
   workspaceId: string;
@@ -63,17 +63,23 @@ export function Panel({
   );
 
   return (
-    <section ref={panel} aria-label={label} tabIndex={-1} data-panel className={styles['panel']}>
-      <div className={styles['top']}>
+    <section
+      ref={panel}
+      aria-label={label}
+      tabIndex={-1}
+      data-panel
+      className="flex flex-col gap-4 overflow-auto border-l bg-card px-6 pt-3 pb-6 outline-none max-beside:fixed max-beside:inset-y-0 max-beside:right-0 max-beside:z-20 max-beside:w-95 max-beside:overscroll-contain max-beside:shadow-xl max-md:w-full max-md:border-0 beside:sticky beside:top-0 beside:h-screen beside:self-start"
+    >
+      <div className="flex justify-end">
         <Link
           to="/workspaces/$workspaceId/tasks"
           params={{ workspaceId }}
           search={(current) => current}
           resetScroll={false}
           aria-label={closeLabel}
-          className={styles['close']}
+          className={buttonVariants({ variant: 'ghost', size: 'icon' })}
         >
-          <CloseIcon />
+          <XIcon />
         </Link>
       </div>
       {children}

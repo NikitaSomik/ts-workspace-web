@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
+import { Button } from '#components/ui/button';
 import { useAskBeforeLeaving } from '../ui/ask-before-leaving';
-import { Button } from '../ui/button';
 import { DateField } from '../ui/date-field';
 import { useFirstControl } from '../ui/focus';
 import { Form } from '../ui/form';
@@ -9,7 +9,6 @@ import { TextField } from '../ui/text-field';
 import { UNAVAILABLE } from '../ui/words';
 import type { Task } from './task';
 import type { DetailsOutcome, TaskDetails } from './task-changes';
-import styles from './task-form.module.css';
 import { useTaskChange, type ChangedPlace } from './use-task-change';
 import { refusalInWords, whyNotDescription, whyNotTitle } from './words';
 
@@ -116,12 +115,12 @@ export function TaskForm({
           onChange={setDueDate}
           error={errors.dueDate}
         />
-        <div className={styles['answers']}>
-          <Button type="submit" variant="primary" disabled={saving.isPending || isSaved}>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={saving.isPending || isSaved}>
             {submitLabel}
           </Button>
           {onGivenUp !== undefined && (
-            <Button disabled={saving.isPending || isSaved} onClick={onGivenUp}>
+            <Button variant="outline" disabled={saving.isPending || isSaved} onClick={onGivenUp}>
               Cancel
             </Button>
           )}

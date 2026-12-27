@@ -35,7 +35,7 @@ Statuses:
 | [0001](0001-the-frontend-is-a-react-spa-in-its-own-repository.md) | The frontend is a React SPA in its own repository, served from the platform's origin | proposed | YYYY-MM-DD |
 | [0002](0002-api-types-are-generated-from-the-services-openapi-files.md) | API types are generated from the services' OpenAPI files | accepted | 2026-12-27 |
 | [0003](0003-tanstack-query-holds-the-servers-answers-and-the-url-what-the-user-looks-at.md) | TanStack Query holds what the server said, the URL holds what the user looks at | accepted | 2026-12-27 |
-| [0004](0004-components-are-ours-on-base-ui-with-css-modules-and-tokens.md) | Components are ours, on Base UI, with CSS Modules and design tokens | accepted | 2026-12-27 |
+| [0004](0004-components-are-ours-on-base-ui-with-css-modules-and-tokens.md) | Components are ours, on Base UI, with CSS Modules and design tokens | superseded by [0012](0012-components-come-from-shadcn-ui-on-tailwind-and-live-in-our-repository.md) | 2026-12-27 |
 | [0005](0005-an-expired-session-is-refreshed-once-and-the-request-is-repeated.md) | An expired session is refreshed once, and the request is repeated | accepted | 2026-12-27 |
 | [0006](0006-the-meeting-room-is-our-interface-on-livekits-client.md) | The meeting room is our interface on LiveKit's client, loaded on its own | proposed | YYYY-MM-DD |
 | [0007](0007-tests-follow-the-users-path-and-accessibility-is-a-check.md) | Tests follow the user's path, and accessibility is a check in CI | accepted | 2026-12-27 |
@@ -43,3 +43,4 @@ Statuses:
 | [0009](0009-a-refused-field-is-explained-in-our-words-and-in-the-monoliths-for-the-rest.md) | A refused field is explained in our words, and in the monolith's for the rest | accepted | 2026-12-27 |
 | [0010](0010-the-first-page-opens-the-only-workspace-or-lists-them.md) | The first page opens the only workspace, or lists them | accepted | 2026-12-27 |
 | [0011](0011-a-form-asks-before-it-is-lost-and-a-refused-change-shows-the-task-as-it-is.md) | A form asks before it is lost, and a refused change shows the task as it is | accepted | 2026-12-27 |
+| [0012](0012-components-come-from-shadcn-ui-on-tailwind-and-live-in-our-repository.md) | Components come from shadcn/ui on Tailwind, and live in our repository | accepted | 2026-12-27 |

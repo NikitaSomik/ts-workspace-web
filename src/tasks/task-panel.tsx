@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { cn } from 'cn';
 import { useRef, useState } from 'react';
+import { badgeVariants } from '#components/ui/badge';
 import { moveFocus } from '../ui/focus';
 import { NotAnswering } from '../ui/not-answering';
 import { PanelTitle } from '../ui/page-title';
@@ -14,7 +16,6 @@ import { editTask } from './task-changes';
 import { TaskForm } from './task-form';
 import { rowId } from './task-group';
 import { taskQuery } from './task-list';
-import styles from './task-panel.module.css';
 
 type TaskPanelProps = { workspaceId: string; taskId: string };
 
@@ -89,7 +90,14 @@ function Facts({ task, onEdit }: { task: Task; onEdit: () => void }) {
 
   return (
     <>
-      <output ref={status} tabIndex={-1} className={styles['status']}>
+      <output
+        ref={status}
+        tabIndex={-1}
+        className={cn(
+          badgeVariants({ variant: 'outline' }),
+          'h-7 gap-1.5 px-2.5 outline-none [&>svg]:size-4!',
+        )}
+      >
         <StatusIcon status={task.status} />
         {STATUS_NAMES[task.status]}
       </output>
@@ -105,18 +113,25 @@ function Facts({ task, onEdit }: { task: Task; onEdit: () => void }) {
         }}
       />
       {task.reason !== undefined && (
-        <div className={styles['reason']}>
-          <h3>{task.status === 'blocked' ? 'Why it’s blocked' : 'Why it was cancelled'}</h3>
-          <p>{task.reason}</p>
+        <div className="rounded-2xl bg-muted px-4 py-3">
+          <h3 className="font-semibold">
+            {task.status === 'blocked' ? 'Why it’s blocked' : 'Why it was cancelled'}
+          </h3>
+          <p className="wrap-anywhere whitespace-pre-wrap">{task.reason}</p>
         </div>
       )}
-      <p className={task.description === undefined ? styles['none'] : undefined}>
+      <p
+        className={cn(
+          'wrap-anywhere whitespace-pre-wrap',
+          task.description === undefined && 'text-muted-foreground',
+        )}
+      >
         {task.description ?? 'No description'}
       </p>
-      <dl className={styles['facts']}>
+      <dl className="grid gap-3">
         <AssigneeField task={task} mayWorkOnTasks={mayWorkOnTasks} />
         <div>
-          <dt>Due</dt>
+          <dt className="font-semibold">Due</dt>
           <dd>
             <Due task={task} />
           </dd>

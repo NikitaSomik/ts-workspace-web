@@ -1,15 +1,17 @@
 import type { UseInfiniteQueryResult } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Button } from '../ui/button';
+import { Badge } from '#components/ui/badge';
+import { Button } from '#components/ui/button';
+import { Card } from '#components/ui/card';
 import { moveFocus } from '../ui/focus';
 import { NotAnswering } from '../ui/not-answering';
+import { PersonAvatar } from '../ui/person-avatar';
 import type { Member } from '../workspaces/members';
-import { assigneeInWords } from './assignee';
+import { assigneeInWords, assigneeName } from './assignee';
 import { Due } from './due';
 import { StatusIcon } from './status-icon';
 import { STATUS_NAMES, type Task, type TaskStatus } from './task';
-import styles from './task-group.module.css';
 import type { TaskGroupContent } from './task-list';
 
 type TaskGroupProps = {
@@ -42,26 +44,28 @@ export function TaskGroup({ status, group, members }: TaskGroupProps) {
 
   return (
     <section aria-labelledby={headingId}>
-      <div className={styles['head']}>
-        <StatusIcon status={status} />
-        <h2 ref={heading} id={headingId} tabIndex={-1}>
-          {STATUS_NAMES[status]}
-        </h2>
-        {group.data !== undefined && <span>{group.data.total}</span>}
-      </div>
-      {group.data === undefined ? (
-        <div className={styles['failure']}>
-          <NotAnswering
-            isRetrying={group.isPending}
-            onRetry={() => {
-              setIsAskedAgain(true);
-              void group.refetch();
-            }}
-          />
+      <Card className="gap-0 py-0">
+        <div className="flex items-center gap-2 px-4 py-3">
+          <StatusIcon status={status} />
+          <h2 ref={heading} id={headingId} tabIndex={-1} className="font-semibold outline-none">
+            {STATUS_NAMES[status]}
+          </h2>
+          {group.data !== undefined && <Badge variant="secondary">{group.data.total}</Badge>}
         </div>
-      ) : (
-        <Rows group={group} tasks={group.data.tasks} members={members} />
-      )}
+        {group.data === undefined ? (
+          <div className="border-t p-3">
+            <NotAnswering
+              isRetrying={group.isPending}
+              onRetry={() => {
+                setIsAskedAgain(true);
+                void group.refetch();
+              }}
+            />
+          </div>
+        ) : (
+          <Rows group={group} tasks={group.data.tasks} members={members} />
+        )}
+      </Card>
     </section>
   );
 }
@@ -95,19 +99,23 @@ function Rows({ group, tasks, members }: RowsProps) {
 
   return (
     <>
-      <ul ref={list} className={styles['rows']}>
+      <ul ref={list}>
         {tasks.map((task) => (
           <Row key={task.id} task={task} members={members} />
         ))}
       </ul>
       {group.isFetchNextPageError && (
-        <div className={styles['failure']}>
+        <div className="border-t p-3">
           <NotAnswering onRetry={() => void showMore()} />
         </div>
       )}
       {group.hasNextPage && !group.isFetchNextPageError && (
-        <div className={styles['more']}>
-          <Button disabled={group.isFetchingNextPage} onClick={() => void showMore()}>
+        <div className="border-t px-4 py-3">
+          <Button
+            variant="outline"
+            disabled={group.isFetchingNextPage}
+            onClick={() => void showMore()}
+          >
             {group.isFetchingNextPage ? 'Loading…' : 'Show more'}
           </Button>
         </div>
@@ -118,7 +126,7 @@ function Rows({ group, tasks, members }: RowsProps) {
 
 function Row({ task, members }: { task: Task; members: Member[] | undefined }) {
   return (
-    <li className={styles['row']}>
+    <li className="relative grid min-h-12 grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-3 border-t px-4 py-1.5 hover:bg-muted/50 has-aria-[current]:bg-accent @[40rem]:grid-cols-[1rem_minmax(0,1fr)_10.5rem_9.5rem]">
       <StatusIcon status={task.status} />
       <Link
         id={rowId(task.id)}
@@ -126,14 +134,31 @@ function Row({ task, members }: { task: Task; members: Member[] | undefined }) {
         params={{ workspaceId: task.workspaceId, taskId: task.id }}
         search={(current) => current}
         resetScroll={false}
+        // The whole row is pressed, while the link is named only by the task's title.
+        className="outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring aria-[current]:font-semibold @max-[40rem]:line-clamp-2 @max-[40rem]:wrap-anywhere @[40rem]:truncate"
       >
         {task.title}
       </Link>
-      <span className={styles['assignee']}>{assigneeInWords(task.assigneeId, members)}</span>
-      <span className={styles['due']}>
+      <Assignee assigneeId={task.assigneeId} members={members} />
+      <span className="truncate text-right text-muted-foreground">
         <Due task={task} />
       </span>
     </li>
+  );
+}
+
+type AssigneeProps = { assigneeId: string | undefined; members: Member[] | undefined };
+
+function Assignee({ assigneeId, members }: AssigneeProps) {
+  return (
+    <span className="pointer-events-none flex min-w-0 items-center gap-2 text-muted-foreground @max-[40rem]:hidden">
+      {assigneeId === undefined ? (
+        <span className="size-6 flex-none rounded-full border border-dashed border-control" />
+      ) : (
+        <PersonAvatar name={assigneeName(assigneeId, members)} />
+      )}
+      <span className="truncate">{assigneeInWords(assigneeId, members)}</span>
+    </span>
   );
 }
 

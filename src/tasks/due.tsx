@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
 import { dayOf, dueInWords, isOverdue } from './due-date';
-import styles from './due.module.css';
 import type { Task } from './task';
 
 export function Due({ task }: { task: Task }) {
@@ -9,7 +8,11 @@ export function Due({ task }: { task: Task }) {
     return 'No date';
   }
   if (isOverdue(task, today)) {
-    return <span className={styles['overdue']}>Overdue, {dueInWords(task.dueDate, today)}</span>;
+    return (
+      <span className="font-semibold text-destructive">
+        Overdue, {dueInWords(task.dueDate, today)}
+      </span>
+    );
   }
   return dueInWords(task.dueDate, today);
 }

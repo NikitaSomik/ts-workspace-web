@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import { Input } from '#components/ui/input';
 import { Field, useControlProps } from './field';
 
 type TextFieldProps = {
@@ -28,7 +29,7 @@ export function TextField({
 
   return (
     <Field controlId={control.id} label={label} hint={hint} error={error}>
-      <input
+      <Input
         {...control}
         ref={ref}
         name={name}

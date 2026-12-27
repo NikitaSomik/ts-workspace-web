@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Button } from '../ui/button';
+import { Button } from '#components/ui/button';
 import { Form } from '../ui/form';
 import { Notice } from '../ui/message';
 import { TextField } from '../ui/text-field';
@@ -74,7 +74,7 @@ export function SignInPage({ notice, wayBack, onSignedIn }: SignInPageProps) {
           onChange={setPassword}
           error={errors.password}
         />
-        <Button type="submit" variant="primary" disabled={attempt.isPending}>
+        <Button type="submit" disabled={attempt.isPending}>
           Sign in
         </Button>
       </Form>

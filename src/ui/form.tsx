@@ -1,5 +1,4 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import styles from './form.module.css';
 import { Message } from './message';
 
 type FormProps = {
@@ -22,7 +21,7 @@ export function Form({ errors, refusal, onSubmit, children }: FormProps) {
   return (
     <form
       ref={form}
-      className={styles['form']}
+      className="flex w-full flex-col gap-4"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();

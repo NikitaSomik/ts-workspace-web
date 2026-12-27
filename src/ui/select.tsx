@@ -1,5 +1,4 @@
-import { OpenListIcon } from './icons';
-import styles from './select.module.css';
+import { NativeSelect, NativeSelectOption } from '#components/ui/native-select';
 
 type SelectProps = {
   label: string;
@@ -10,21 +9,19 @@ type SelectProps = {
 
 export function Select({ label, options, value, onChange }: SelectProps) {
   return (
-    <div className={styles['field']}>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <OpenListIcon />
-    </div>
+    <NativeSelect
+      className="w-full"
+      aria-label={label}
+      value={value}
+      onChange={(event) => {
+        onChange(event.target.value);
+      }}
+    >
+      {options.map((option) => (
+        <NativeSelectOption key={option.value} value={option.value}>
+          {option.label}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
   );
 }

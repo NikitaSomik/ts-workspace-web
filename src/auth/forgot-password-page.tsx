@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Button } from '../ui/button';
+import { Button } from '#components/ui/button';
 import { Form } from '../ui/form';
 import { TextField } from '../ui/text-field';
 import { AccessPage } from './access-page';
@@ -69,7 +69,7 @@ export function ForgotPasswordPage({ wayBack }: { wayBack: string | undefined })
           onChange={setEmail}
           error={errors.email}
         />
-        <Button type="submit" variant="primary" disabled={request.isPending}>
+        <Button type="submit" disabled={request.isPending}>
           Send the link
         </Button>
       </Form>

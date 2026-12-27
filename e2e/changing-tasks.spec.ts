@@ -30,6 +30,16 @@ test('a user creates a task, takes it and brings it to its end', async ({ page }
   await panel(page).getByLabel('Assignee').selectOption(jonas.name);
   const row = page.getByRole('listitem').filter({ hasText: title });
   await expect(row).toContainText(jonas.name);
+
+  await page.getByRole('link', { name: 'Close task' }).click();
+  await expect(panel(page)).toBeHidden();
+  const initials = row.getByText('JW', { exact: true });
+  await initials.scrollIntoViewIfNeeded();
+  const avatar = await initials.boundingBox();
+  expect(avatar).not.toBeNull();
+  await page.mouse.click((avatar?.x ?? 0) + 5, (avatar?.y ?? 0) + 5);
+  await expect(page.getByRole('heading', { name: title })).toBeFocused();
+
   await press(page, 'Start');
   await press(page, 'Submit for review');
   await press(page, 'Complete');
@@ -168,6 +178,8 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Keep editing' }).click();
 
     await page.getByRole('button', { name: 'Create task' }).click();
+    await panel(page).getByRole('button', { name: 'Cancel task' }).hover();
+    expect(await findings()).toEqual([]);
     await press(page, 'Cancel task');
     await expect(page.getByLabel('Why is it cancelled?')).toBeVisible();
     expect(await findings()).toEqual([]);

@@ -105,7 +105,7 @@ test('a chosen theme wins over the device’s and survives a reload', async ({ p
   await page.reload();
 
   await expect(homePage(page)).toBeVisible();
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(21, 24, 29)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'oklch(0.145 0 0)');
 });
 
 for (const address of [
