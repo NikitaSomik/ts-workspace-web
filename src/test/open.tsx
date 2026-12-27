@@ -1,9 +1,22 @@
-import { createMemoryHistory } from '@tanstack/react-router';
+import { type AnyRoute, createMemoryHistory } from '@tanstack/react-router';
 import { render, screen } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
-import { onTestFinished } from 'vitest';
+import { beforeAll, onTestFinished } from 'vitest';
 import { App } from '../app';
 import { createApp } from '../create-app';
+
+// Each page is a chunk of its own. The first test of a file would spend its wait for the screen on
+// loading them.
+beforeAll(async () => {
+  const { router, stop } = createApp({ history: createMemoryHistory() });
+  const routes: Record<string, AnyRoute> = { ...router.routesById };
+  await Promise.all(
+    Object.values(routes).map(async (route) => {
+      await router.loadRouteChunk(route);
+    }),
+  );
+  stop();
+});
 
 /** The application as one tab has it, not drawn. */
 export function openTab(address: string) {

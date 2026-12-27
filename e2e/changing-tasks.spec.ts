@@ -161,7 +161,7 @@ test('closing the tab asks only when something is typed', async ({ page }) => {
 
 for (const theme of ['light', 'dark'] as const) {
   test(`changing a task is accessible in the ${theme} theme`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: theme });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     const findings = async () => (await new AxeBuilder({ page }).analyze()).violations;
     await openOwnTasks(page);
     await page.getByRole('link', { name: 'New task' }).hover();
