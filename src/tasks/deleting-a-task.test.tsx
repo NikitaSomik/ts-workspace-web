@@ -87,6 +87,10 @@ test.each(['Keep task', '{Escape}'])(
     const { user, session, deleteButton } = await openTask();
     await user.click(deleteButton);
     const asked = await question();
+    // The question takes the focus as it opens; a key pressed before that is the panel's.
+    await waitFor(() => {
+      expect(within(asked).getByRole('button', { name: 'Keep task' })).toHaveFocus();
+    });
 
     if (answer === '{Escape}') {
       await user.keyboard(answer);

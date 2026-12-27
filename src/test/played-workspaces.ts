@@ -200,6 +200,13 @@ export class PlayedWorkspaces {
   changesHeldUntil: Promise<void> = Promise.resolve();
   /** The changes asked for, as `POST start`. */
   readonly changes: string[] = [];
+  creationAnswer: 'served' | 'over-the-plan' | 'unavailable' | 'unreachable' = 'served';
+  /** The reason the monolith refuses the name of a new workspace for. */
+  refusedName: string | undefined;
+  /** A new workspace is answered once this is settled. */
+  creationHeldUntil: Promise<void> = Promise.resolve();
+  /** The names of the workspaces asked for. */
+  readonly creations: string[] = [];
 
   /** What someone else does to the task meanwhile. */
   change(taskId: string, facts: Partial<TaskFacts>) {
@@ -267,6 +274,47 @@ export function workspaceHandlers(
         data: played.workspaces,
       };
       return refused() ?? HttpResponse.json(body);
+    }),
+    http.post<PathParams, Schemas['WorkspaceDTO']>(api('/workspaces'), async ({ request }) => {
+      const { name } = await request.json();
+      played.creations.push(name);
+      await played.creationHeldUntil;
+      const answer = refused();
+      if (answer !== undefined) {
+        return answer;
+      }
+      switch (played.creationAnswer) {
+        case 'unreachable':
+          return HttpResponse.error();
+        case 'unavailable':
+          return unavailable();
+        case 'over-the-plan':
+          return HttpResponse.json(
+            {
+              jsonapi,
+              errors: [
+                {
+                  status: '403',
+                  code: 'plan_limit_exceeded',
+                  title: 'Team workspace limit reached',
+                  detail:
+                    'The Free plan includes one team workspace. Move it to a paid plan to create another.',
+                  meta: { plan: 'free', limit: 1, used: 1 },
+                },
+              ],
+            },
+            { status: 403 },
+          );
+        case 'served':
+          break;
+      }
+      if (played.refusedName !== undefined) {
+        return invalid({ detail: played.refusedName, source: { pointer: '/name' } });
+      }
+      const data = workspaceOf(100 + played.workspaces.length, name.trim());
+      played.workspaces = [...played.workspaces, data];
+      const body: Schemas['WorkspaceResponseSchema'] = { jsonapi, data };
+      return HttpResponse.json(body, { status: 201, headers: { Location: data.links.self } });
     }),
     http.get(api('/workspaces/:id/members'), async ({ params }) => {
       await played.membersHeldUntil;

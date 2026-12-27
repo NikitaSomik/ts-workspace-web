@@ -1,29 +1,21 @@
 import { Link } from '@tanstack/react-router';
-import { CheckIcon, ChevronDownIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuLinkItem,
+  DropdownMenuSeparator,
 } from '#components/ui/dropdown-menu';
 import { SideMenuTrigger } from '../ui/side-menu-trigger';
 import type { Workspace } from './workspaces';
 
 type WorkspaceMenuProps = { current: Workspace; workspaces: Workspace[] };
 
-/** The name of the open workspace; with others to go to, a menu of them. */
+/** The name of the open workspace, and a menu of the others and of a new one. */
 export function WorkspaceMenu({ current, workspaces }: WorkspaceMenuProps) {
   // The menu opens inside the page's header, not at the end of the body, outside its landmarks.
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
-
-  if (workspaces.length === 1) {
-    return (
-      <div className="flex h-11 items-center gap-2 px-2 font-semibold" title={current.name}>
-        <Mark name={current.name} />
-        <span className="truncate">{current.name}</span>
-      </div>
-    );
-  }
 
   return (
     <div ref={setContainer} className="min-w-0">
@@ -47,6 +39,11 @@ export function WorkspaceMenu({ current, workspaces }: WorkspaceMenuProps) {
               {id === current.id && <CheckIcon />}
             </DropdownMenuLinkItem>
           ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuLinkItem closeOnClick render={<Link to="/workspaces/new" />}>
+            <PlusIcon />
+            New workspace
+          </DropdownMenuLinkItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

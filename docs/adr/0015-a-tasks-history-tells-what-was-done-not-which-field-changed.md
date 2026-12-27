@@ -1,4 +1,4 @@
-# 0014. A task's history tells what was done, not which field changed
+# 0015. A task's history tells what was done, not which field changed
 
 - Status: accepted
 - Date: 2026-12-28

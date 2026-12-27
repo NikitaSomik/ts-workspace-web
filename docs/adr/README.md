@@ -45,4 +45,5 @@ Statuses:
 | [0011](0011-a-form-asks-before-it-is-lost-and-a-refused-change-shows-the-task-as-it-is.md) | A form asks before it is lost, and a refused change shows the task as it is | accepted | 2026-12-27 |
 | [0012](0012-components-come-from-shadcn-ui-on-tailwind-and-live-in-our-repository.md) | Components come from shadcn/ui on Tailwind, and live in our repository | accepted | 2026-12-27 |
 | [0013](0013-a-task-is-deleted-after-a-question-and-one-already-gone-counts-as-deleted.md) | A task is deleted after a question, and one already gone counts as deleted | accepted | 2026-12-27 |
-| [0014](0014-a-tasks-history-tells-what-was-done-not-which-field-changed.md) | A task's history tells what was done, not which field changed | accepted | 2026-12-28 |
+| [0014](0014-a-workspace-is-created-on-a-page-of-its-own-from-the-workspace-menu.md) | A workspace is created on a page of its own, from the workspace menu | accepted | 2026-12-27 |
+| [0015](0015-a-tasks-history-tells-what-was-done-not-which-field-changed.md) | A task's history tells what was done, not which field changed | accepted | 2026-12-28 |
