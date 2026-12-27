@@ -1,4 +1,0 @@
-/* Focused only by the page itself, never by Tab: a ring would mark something to press. */
-.title:focus {
-  outline: none;
-}

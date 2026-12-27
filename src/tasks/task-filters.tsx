@@ -1,12 +1,12 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Button } from '#components/ui/button';
+import { Input } from '#components/ui/input';
 import { profileQuery } from '../auth/profile';
-import { Button } from '../ui/button';
 import { Select } from '../ui/select';
 import type { Member } from '../workspaces/members';
 import { assigneeInWords } from './assignee';
 import type { TaskFilter } from './filter';
-import styles from './task-filters.module.css';
 
 type TaskFiltersProps = {
   filter: TaskFilter;
@@ -16,7 +16,7 @@ type TaskFiltersProps = {
 
 export function TaskFilters({ filter, members, onChange }: TaskFiltersProps) {
   return (
-    <div className={styles['filters']}>
+    <div className="flex flex-wrap gap-2 px-5 pb-4">
       <SearchField
         search={filter.search}
         onSearch={(search) => {
@@ -49,14 +49,15 @@ function SearchField({ search = '', onSearch }: SearchFieldProps) {
   }
 
   return (
-    <search className={styles['search']}>
+    <search className="min-w-0 max-md:w-full md:w-90">
       <form
+        className="flex gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           onSearch(words.trim() || undefined);
         }}
       >
-        <input
+        <Input
           type="search"
           aria-label="Search tasks"
           placeholder="Search tasks"
@@ -71,7 +72,9 @@ function SearchField({ search = '', onSearch }: SearchFieldProps) {
             }
           }}
         />
-        <Button type="submit">Search</Button>
+        <Button type="submit" variant="secondary">
+          Search
+        </Button>
       </form>
     </search>
   );
@@ -104,7 +107,7 @@ function AssigneeSelect({ assignee, members, onChange }: AssigneeSelectProps) {
   }
 
   return (
-    <div className={styles['assignee']}>
+    <div className="max-md:w-full md:w-45">
       <Select
         label="Assignee"
         options={options}

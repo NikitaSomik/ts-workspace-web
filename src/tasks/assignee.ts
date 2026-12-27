@@ -13,9 +13,12 @@ export function assigneeInWords(
   if (members === undefined) {
     return 'Assigned';
   }
-  const member = members.find(({ userId }) => userId === assigneeId);
-  if (member?.name === undefined) {
-    return SOMEONE_GONE;
-  }
-  return member.name;
+  return assigneeName(assigneeId, members) ?? SOMEONE_GONE;
+}
+
+export function assigneeName(
+  assigneeId: string,
+  members: Member[] | undefined,
+): string | undefined {
+  return members?.find(({ userId }) => userId === assigneeId)?.name;
 }

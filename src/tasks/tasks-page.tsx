@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Button } from '../ui/button';
-import button from '../ui/button.module.css';
+import { PlusIcon } from 'lucide-react';
+import { Button, buttonVariants } from '#components/ui/button';
 import { NotAnswering } from '../ui/not-answering';
 import { PageState } from '../ui/page-state';
 import { focusPageTitle, PageTitle } from '../ui/page-title';
@@ -13,7 +13,6 @@ import type { TaskStatus } from './task';
 import { TaskFilters } from './task-filters';
 import { TaskGroup } from './task-group';
 import { taskCountQuery, taskGroupQuery } from './task-list';
-import styles from './tasks-page.module.css';
 
 type TasksPageProps = {
   workspaceId: string;
@@ -28,7 +27,7 @@ export function TasksPage({ workspaceId, search: address, onSearch }: TasksPageP
 
   return (
     <>
-      <div className={styles['head']}>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-6 pb-4">
         <PageTitle>{filter.assignee === 'me' ? 'My tasks' : 'Tasks'}</PageTitle>
         {mayWorkOnTasks && (
           <Link
@@ -37,8 +36,9 @@ export function TasksPage({ workspaceId, search: address, onSearch }: TasksPageP
             params={{ workspaceId }}
             search={(current) => current}
             resetScroll={false}
-            className={`${button['button']} ${button['primary']}`}
+            className={buttonVariants()}
           >
+            <PlusIcon />
             New task
           </Link>
         )}
@@ -95,14 +95,16 @@ function TaskGroups({ workspaceId, filter, members, showsCancelled, onSearch }: 
 
   return (
     <>
-      {shown.map((status) => (
-        <TaskGroup
-          key={JSON.stringify([status, filter])}
-          status={status}
-          group={groups[status]}
-          members={members}
-        />
-      ))}
+      <div className="flex flex-col gap-3.5 px-5 pb-4 empty:hidden">
+        {shown.map((status) => (
+          <TaskGroup
+            key={JSON.stringify([status, filter])}
+            status={status}
+            group={groups[status]}
+            members={members}
+          />
+        ))}
+      </div>
       {isPending && (
         <PageState>
           <output>Loading…</output>
@@ -119,7 +121,7 @@ function TaskGroups({ workspaceId, filter, members, showsCancelled, onSearch }: 
         />
       )}
       {!showsCancelled && hidden.isLoadingError && (
-        <div className={styles['cancelled']}>
+        <div className="px-5 pb-6">
           <NotAnswering
             onRetry={() => {
               focusPageTitle();
@@ -129,8 +131,9 @@ function TaskGroups({ workspaceId, filter, members, showsCancelled, onSearch }: 
         </div>
       )}
       {(showsCancelled || (cancelledCount !== undefined && cancelledCount > 0)) && (
-        <div className={styles['cancelled']}>
+        <div className="px-5 pb-6">
           <Button
+            variant="ghost"
             onClick={() => {
               onSearch({ ...filter, cancelled: showsCancelled ? undefined : 'shown' });
             }}
@@ -153,7 +156,11 @@ function NothingShown({ filter, cancelledCount, onClear }: NothingShownProps) {
   return (
     <PageState>
       <p>{nothingInWords({ filter, isFiltered, cancelledCount })}</p>
-      {isFiltered && <Button onClick={onClear}>Clear filters</Button>}
+      {isFiltered && (
+        <Button variant="outline" onClick={onClear}>
+          Clear filters
+        </Button>
+      )}
     </PageState>
   );
 }

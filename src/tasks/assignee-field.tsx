@@ -7,7 +7,6 @@ import { Select } from '../ui/select';
 import { UNAVAILABLE } from '../ui/words';
 import { membersQuery, type Member } from '../workspaces/members';
 import { assigneeInWords } from './assignee';
-import styles from './assignee-field.module.css';
 import type { Task } from './task';
 import { assignTask, unassignTask, type AssigneeOutcome } from './task-changes';
 import { useTaskChange } from './use-task-change';
@@ -31,8 +30,8 @@ export function AssigneeField({ task, mayWorkOnTasks }: AssigneeFieldProps) {
 
   return (
     <div>
-      <dt>Assignee</dt>
-      <dd ref={value} tabIndex={-1} className={styles['value']}>
+      <dt className="mb-2 font-semibold">Assignee</dt>
+      <dd ref={value} tabIndex={-1} className="flex flex-col gap-2 wrap-anywhere outline-none">
         {canChange && members.data !== undefined ? (
           <Select
             label="Assignee"

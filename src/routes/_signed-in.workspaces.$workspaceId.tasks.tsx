@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, useChildMatches, useNavigate } from '@tanstack/react-router';
+import { cn } from 'cn';
 import { parseTaskListSearch } from '../tasks/filter';
 import { TasksPage } from '../tasks/tasks-page';
-import styles from './_signed-in.workspaces.$workspaceId.tasks.module.css';
 
 export const Route = createFileRoute('/_signed-in/workspaces/$workspaceId/tasks')({
   validateSearch: parseTaskListSearch,
@@ -15,8 +15,9 @@ function Tasks() {
   const navigate = useNavigate();
 
   return (
-    <div className={isPanelOpen ? styles['withPanel'] : undefined}>
-      <div className={styles['list']}>
+    <div className={isPanelOpen ? 'beside:grid beside:grid-cols-[minmax(0,1fr)_380px]' : undefined}>
+      {/* A panel covers the screen of a phone. The list keeps its place, and so its scroll. */}
+      <div className={cn('@container min-w-0', isPanelOpen && 'max-md:invisible')}>
         <TasksPage
           key={workspaceId}
           workspaceId={workspaceId}

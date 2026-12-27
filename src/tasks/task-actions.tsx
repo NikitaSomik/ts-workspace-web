@@ -1,14 +1,22 @@
 import { useIsMutating } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import {
+  BanIcon,
+  CheckIcon,
+  OctagonPauseIcon,
+  PencilIcon,
+  PlayIcon,
+  SendIcon,
+  Undo2Icon,
+} from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
+import { Button } from '#components/ui/button';
 import { useAskBeforeLeaving } from '../ui/ask-before-leaving';
-import { Button } from '../ui/button';
 import { useFirstControl } from '../ui/focus';
 import { Form } from '../ui/form';
 import { Message } from '../ui/message';
 import { TextArea } from '../ui/text-area';
 import { UNAVAILABLE } from '../ui/words';
 import type { Task, Transition } from './task';
-import styles from './task-actions.module.css';
 import {
   moveTask,
   moveTaskWithReason,
@@ -29,8 +37,26 @@ const NAMES: Record<Transition, string> = {
   cancel: 'Cancel task',
 };
 
-/** The step a task usually takes next stands out; the others lead back or aside. */
-const NEXT_STEPS = new Set<Transition>(['start', 'submit_for_review', 'complete', 'unblock']);
+const ICONS: Record<Transition, ReactNode> = {
+  start: <PlayIcon />,
+  submit_for_review: <SendIcon />,
+  complete: <CheckIcon />,
+  request_changes: <Undo2Icon />,
+  block: <OctagonPauseIcon />,
+  unblock: <PlayIcon />,
+  cancel: <BanIcon />,
+};
+
+/** The step a task usually takes next stands out; the others lead back or aside, or end it. */
+const VARIANTS = {
+  start: 'default',
+  submit_for_review: 'default',
+  complete: 'default',
+  request_changes: 'outline',
+  block: 'outline',
+  unblock: 'default',
+  cancel: 'destructive',
+} as const satisfies Record<Transition, string>;
 
 type TaskActionsProps = {
   task: Task;
@@ -75,7 +101,7 @@ export function TaskActions({ task, mayWorkOnTasks, onEdit, onMoved }: TaskActio
   }
 
   return (
-    <div ref={actions} className={styles['actions']}>
+    <div ref={actions} className="flex flex-col gap-3 empty:hidden">
       {asking === undefined && <Refusal hasFailed={moving.isError} outcome={outcome} />}
       {asking !== undefined && (
         <ReasonForm
@@ -94,13 +120,13 @@ export function TaskActions({ task, mayWorkOnTasks, onEdit, onMoved }: TaskActio
         />
       )}
       {asking === undefined && mayWorkOnTasks && (
-        <div className={styles['buttons']}>
+        <div className="flex flex-wrap gap-2">
           {task.transitions.map((transition) => (
             <Button
               key={transition}
               // The form for a reason goes away, and the focus returns to what has opened it.
               {...(transition === givenUp && { ref: takeFocus })}
-              variant={NEXT_STEPS.has(transition) ? 'primary' : 'secondary'}
+              variant={VARIANTS[transition]}
               disabled={moving.isPending}
               onClick={() => {
                 if (transition === 'block' || transition === 'cancel') {
@@ -111,11 +137,13 @@ export function TaskActions({ task, mayWorkOnTasks, onEdit, onMoved }: TaskActio
                 }
               }}
             >
+              {ICONS[transition]}
               {NAMES[transition]}
             </Button>
           ))}
           {/* A change still on its way is explained here when it is refused. */}
-          <Button disabled={isChanging} onClick={onEdit}>
+          <Button variant="outline" disabled={isChanging} onClick={onEdit}>
+            <PencilIcon />
             Edit
           </Button>
         </div>
@@ -147,8 +175,18 @@ function Refusal({ hasFailed, outcome }: RefusalProps) {
 }
 
 const REASON_FORMS = {
-  block: { label: 'What is it waiting for?', send: 'Block', close: 'Don’t block' },
-  cancel: { label: 'Why is it cancelled?', send: 'Cancel task', close: 'Keep task' },
+  block: {
+    label: 'What is it waiting for?',
+    send: 'Block',
+    close: 'Don’t block',
+    sendVariant: 'default',
+  },
+  cancel: {
+    label: 'Why is it cancelled?',
+    send: 'Cancel task',
+    close: 'Keep task',
+    sendVariant: 'destructive',
+  },
 } as const;
 
 type ReasonFormProps = {
@@ -197,11 +235,11 @@ function ReasonForm({ transition, isSending, refusal, onSend, onClose }: ReasonF
           onChange={setReason}
           error={errors.reason}
         />
-        <div className={styles['buttons']}>
-          <Button type="submit" variant="primary" disabled={isSending}>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant={words.sendVariant} disabled={isSending}>
             {words.send}
           </Button>
-          <Button disabled={isSending} onClick={onClose}>
+          <Button variant="outline" disabled={isSending} onClick={onClose}>
             {words.close}
           </Button>
         </div>

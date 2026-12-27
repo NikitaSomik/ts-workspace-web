@@ -1,6 +1,6 @@
 # 0004. Components are ours, on Base UI, with CSS Modules and design tokens
 
-- Status: accepted
+- Status: superseded by [0012](0012-components-come-from-shadcn-ui-on-tailwind-and-live-in-our-repository.md)
 - Date: 2026-12-27
 - Implemented in: [#1](https://github.com/NikitaSomik/ts-workspace-web/pull/1)
 

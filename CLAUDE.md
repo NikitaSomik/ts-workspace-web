@@ -94,8 +94,9 @@ one differs from an ADR, the ADR holds.
 - The platform first (`URL`, `fetch`, CSS), then the libraries we have; a new dependency is
   agreed with Nikita before `pnpm add`, and pinned to an exact version.
 - Layout: `src/routes/` wires a page to its address and holds no other logic; `src/<area>/`
-  holds an area's screens, queries and requests; `src/ui/` holds components that know no
-  area; `src/api/` the client and the errors; `src/test/` what only tests import.
+  holds an area's screens, queries and requests; `src/components/ui/` holds shadcn/ui's
+  components and `src/ui/` what we build from them, and neither knows an area;
+  `src/api/` the client and the errors; `src/test/` what only tests import.
 - No `any`, no cast that claims more than is known, no `!`
   ([0008](docs/adr/0008-typescript-7-checks-the-types-and-oxlint-checks-the-code.md)). A value
   from outside the API is parsed once, at the edge.
@@ -104,8 +105,11 @@ one differs from an ADR, the ADR holds.
 - Meaning on the surface: a condition that decides behaviour is a plain `if`; a `boolean`
   parameter that changes behaviour becomes two functions or a union of names.
 - A `useEffect` is only for something outside React, and it cleans up after itself.
-- Colours, distances and text styles come from the tokens. What a value means is never shown
-  by colour alone.
+- Styles are Tailwind classes, colours only the tokens of `src/styles/tokens.css`. A new
+  component is looked for in shadcn/ui first and added with
+  `pnpm dlx shadcn@4.24.1 add <name>`
+  ([0012](docs/adr/0012-components-come-from-shadcn-ui-on-tailwind-and-live-in-our-repository.md)).
+  What a value means is never shown by colour alone.
 - The words follow the design system: sentence case, a button says what it does, an error
   says what happened and what to do.
 - A comment only for a reason the code cannot show; none that restate a name or a body.

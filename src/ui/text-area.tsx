@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import { Textarea } from '#components/ui/textarea';
 import { Field, useControlProps } from './field';
 
 type TextAreaProps = {
@@ -29,7 +30,7 @@ export function TextArea({
 
   return (
     <Field controlId={control.id} label={label} hint={hint} error={error}>
-      <textarea
+      <Textarea
         {...control}
         ref={ref}
         name={name}

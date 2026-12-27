@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Button } from '../ui/button';
+import { Button } from '#components/ui/button';
 import { Form } from '../ui/form';
 import { TextField } from '../ui/text-field';
 import { AccessPage } from './access-page';
@@ -73,7 +73,7 @@ export function ResetPasswordPage({ token, onChanged }: ResetPasswordPageProps) 
           hint={PASSWORD_RULE}
           error={errors.password}
         />
-        <Button type="submit" variant="primary" disabled={change.isPending}>
+        <Button type="submit" disabled={change.isPending}>
           Set the password
         </Button>
       </Form>

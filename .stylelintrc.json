@@ -29,6 +29,15 @@
         "function-disallowed-list": null,
         "custom-property-empty-line-before": null
       }
+    },
+    {
+      "files": ["src/styles/global.css"],
+      "rules": {
+        "import-notation": "string",
+        "at-rule-no-unknown": [true, { "ignoreAtRules": ["custom-variant", "slot", "theme"] }],
+        "custom-property-pattern": "^([a-z][a-z0-9]*)(-[a-z0-9]+)*(-\\*)?$",
+        "nesting-selector-no-missing-scoping-root": null
+      }
     }
   ]
 }

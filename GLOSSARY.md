@@ -50,6 +50,6 @@ What opens beside a page without leaving it, such as an open task or the form of
 _Avoid_: drawer, modal, sidebar
 
 **Token (design)**:
-A named colour, distance or text style from the design system, a CSS variable in
-`src/styles/tokens.css`.
+A named colour or corner of the design, a CSS variable in `src/styles/tokens.css` under
+shadcn/ui's name for it, and a Tailwind class such as `bg-primary`.
 _Avoid_: theme variable

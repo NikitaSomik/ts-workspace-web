@@ -1,10 +1,18 @@
-import { Menu } from '@base-ui/react/menu';
+import { LogOutIcon } from 'lucide-react';
 import { useState } from 'react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+} from '#components/ui/dropdown-menu';
 import { chooseTheme, parseTheme, readTheme, THEMES, type Theme } from '../theme/theme';
-import { CheckIcon } from '../ui/icons';
-import menu from '../ui/menu.module.css';
+import { PersonAvatar } from '../ui/person-avatar';
+import { SideMenuTrigger } from '../ui/side-menu-trigger';
 import type { User } from './profile';
-import styles from './profile-menu.module.css';
 
 const THEME_NAMES: Record<Theme, string> = {
   system: 'Same as device',
@@ -25,44 +33,27 @@ export function ProfileMenu({ user, onSignOut }: { user: User; onSignOut: () => 
 
   return (
     <div ref={setContainer}>
-      <Menu.Root>
-        <Menu.Trigger className={styles['trigger']}>
-          <span className={styles['avatar']} aria-hidden="true">
-            {initials(user.name)}
-          </span>
-          <span className={styles['name']}>{user.name}</span>
-        </Menu.Trigger>
-        <Menu.Portal container={container}>
-          <Menu.Positioner side="top" align="start" sideOffset={8} className={menu['positioner']}>
-            <Menu.Popup className={menu['popup']}>
-              <Menu.RadioGroup value={theme} onValueChange={change}>
-                <Menu.GroupLabel className={menu['caption']}>Theme</Menu.GroupLabel>
-                {THEMES.map((name) => (
-                  <Menu.RadioItem key={name} value={name} className={menu['item']}>
-                    <span>{THEME_NAMES[name]}</span>
-                    <Menu.RadioItemIndicator className={menu['check']}>
-                      <CheckIcon />
-                    </Menu.RadioItemIndicator>
-                  </Menu.RadioItem>
-                ))}
-              </Menu.RadioGroup>
-              <Menu.Separator className={menu['separator']} />
-              <Menu.Item className={menu['item']} onClick={onSignOut}>
-                Sign out
-              </Menu.Item>
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
+      <DropdownMenu>
+        <SideMenuTrigger>
+          <PersonAvatar name={user.name} />
+          <span className="truncate max-md:sr-only">{user.name}</span>
+        </SideMenuTrigger>
+        <DropdownMenuContent container={container} side="top" sideOffset={8} className="min-w-52">
+          <DropdownMenuRadioGroup value={theme} onValueChange={change}>
+            <DropdownMenuLabel>Theme</DropdownMenuLabel>
+            {THEMES.map((name) => (
+              <DropdownMenuRadioItem key={name} value={name}>
+                {THEME_NAMES[name]}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={onSignOut}>
+            <LogOutIcon />
+            Sign out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
-}
-
-function initials(name: string): string {
-  const words = name.trim().split(/\s+/);
-  const ends = words.length > 1 ? [words.at(0), words.at(-1)] : words;
-  return ends
-    .map((word) => Array.from(word ?? '').at(0) ?? '')
-    .join('')
-    .toUpperCase();
 }

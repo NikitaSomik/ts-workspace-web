@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import { Input } from '#components/ui/input';
 import { Field, useControlProps } from './field';
 
 type DateFieldProps = {
@@ -17,7 +18,7 @@ export function DateField({ label, name, value, onChange, error, ref }: DateFiel
 
   return (
     <Field controlId={control.id} label={label} error={error}>
-      <input
+      <Input
         {...control}
         ref={ref}
         name={name}

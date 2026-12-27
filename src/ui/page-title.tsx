@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { moveFocus } from './focus';
-import styles from './page-title.module.css';
 
 type TitleProps = { children: string };
 
@@ -25,7 +24,7 @@ export function PageTitle({ children }: TitleProps) {
   }, []);
 
   return (
-    <h1 ref={heading} className={styles['title']} tabIndex={-1}>
+    <h1 ref={heading} className="text-2xl font-semibold tracking-tight outline-none" tabIndex={-1}>
       {children}
     </h1>
   );
@@ -49,7 +48,11 @@ export function PanelTitle({ children }: TitleProps) {
   }, []);
 
   return (
-    <h2 ref={heading} className={styles['title']} tabIndex={-1}>
+    <h2
+      ref={heading}
+      className="text-xl font-semibold tracking-tight wrap-anywhere outline-none"
+      tabIndex={-1}
+    >
       {children}
     </h2>
   );

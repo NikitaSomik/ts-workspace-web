@@ -1,8 +1,14 @@
-import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { useBlocker } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
-import styles from './ask-before-leaving.module.css';
-import { Button } from './button';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '#components/ui/alert-dialog';
+import { Button } from '#components/ui/button';
 
 export type FormState = 'untouched' | 'typed' | 'sending';
 
@@ -56,7 +62,7 @@ export function useAskBeforeLeaving(form: FormState): Leaving {
   }, []);
 
   const question = (
-    <AlertDialog.Root
+    <AlertDialog
       open={leaving.status === 'blocked'}
       onOpenChange={(isOpen) => {
         if (!isOpen) {
@@ -64,22 +70,21 @@ export function useAskBeforeLeaving(form: FormState): Leaving {
         }
       }}
     >
-      <AlertDialog.Portal>
-        <AlertDialog.Backdrop className={styles['backdrop']} />
-        <AlertDialog.Popup className={styles['dialog']}>
-          <AlertDialog.Title className={styles['title']}>{words.question}</AlertDialog.Title>
-          <AlertDialog.Description className={styles['words']}>
-            {words.explanation}
-          </AlertDialog.Description>
-          <div className={styles['answers']}>
-            <Button onClick={leaving.reset}>{words.stay}</Button>
-            <Button variant="primary" onClick={leaving.proceed}>
-              {words.leave}
-            </Button>
-          </div>
-        </AlertDialog.Popup>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+      <AlertDialogContent size="sm">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{words.question}</AlertDialogTitle>
+          <AlertDialogDescription>{words.explanation}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <Button variant="outline" onClick={leaving.reset}>
+            {words.stay}
+          </Button>
+          <Button variant="destructive" onClick={leaving.proceed}>
+            {words.leave}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
   return { question, letGo };
 }

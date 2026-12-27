@@ -19,7 +19,8 @@ to be migrated.
 - `oxlint-tsgolint` and TypeScript are updated together, because its version follows the
   compiler's.
 - Oxlint does not read CSS. The rule about raw colours from
-  [0004](0004-components-are-ours-on-base-ui-with-css-modules-and-tokens.md) is Stylelint's.
+  [0012](0012-components-come-from-shadcn-ui-on-tailwind-and-live-in-our-repository.md) is
+  Stylelint's.
 
 ### No `any`, with no exceptions
 

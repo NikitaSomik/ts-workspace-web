@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
-import { Button } from '../ui/button';
+import { Button } from '#components/ui/button';
 import { Form } from '../ui/form';
 import { TextField } from '../ui/text-field';
 import { AccessPage } from './access-page';
@@ -104,7 +104,7 @@ export function RegisterPage({ wayBack, onSignedIn, onRegistered }: RegisterPage
           hint={PASSWORD_RULE}
           error={errors.password}
         />
-        <Button type="submit" variant="primary" disabled={attempt.isPending || isRegistered}>
+        <Button type="submit" disabled={attempt.isPending || isRegistered}>
           Create account
         </Button>
       </Form>
