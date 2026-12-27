@@ -1,0 +1,59 @@
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#ffffff, #15181d);
+  --surface-subtle: light-dark(#f7f8f9, #1c2026);
+  --surface-pressed: light-dark(#e6e9ee, #2b313a);
+  --surface-selected: light-dark(#edf3fe, #1b2a45);
+  --ink: light-dark(#1b1e24, #eceef1);
+  --ink-muted: light-dark(#5d6470, #a3abb7);
+  --line: light-dark(#e4e6ea, #2c323b);
+  --line-control: light-dark(#838a96, #747d8b);
+  --accent: light-dark(#1d58c9, #8db4ff);
+  --accent-hover: light-dark(#143f94, #b3cdff);
+  --on-accent: light-dark(#ffffff, #10182a);
+  --marker: #ffe14d;
+  --on-marker: #1b1e24;
+  --status-todo: light-dark(#6b7280, #a3abb7);
+  --status-in-progress: var(--accent);
+  --status-blocked: light-dark(#b3341f, #ff9382);
+  --status-in-review: light-dark(#7a4fb5, #c5a6f2);
+  --status-completed: light-dark(#20744a, #6fd0a0);
+  --danger: light-dark(#b3341f, #ff9382);
+
+  --shadow-over: 0 8px 28px light-dark(rgb(20 24 32 / 18%), rgb(0 0 0 / 60%));
+
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --control: 36px;
+  --control-touch: 44px;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-full: 999px;
+
+  --text-title: 600 22px / 28px var(--font-sans);
+  --text-page: 600 18px / 24px var(--font-sans);
+  --text-transcript: 400 16px / 26px var(--font-sans);
+  --text-body: 400 14px / 21px var(--font-sans);
+  --text-body-strong: 600 14px / 21px var(--font-sans);
+  --text-small: 400 13px / 20px var(--font-sans);
+  --text-small-strong: 600 13px / 20px var(--font-sans);
+  --text-caption: 400 12px / 16px var(--font-sans);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

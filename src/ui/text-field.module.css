@@ -1,0 +1,37 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field label {
+  font: var(--text-small-strong);
+}
+
+.field input {
+  width: 100%;
+  height: var(--control);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--text-body);
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.error {
+  color: var(--danger);
+  font: var(--text-small);
+}
+
+/* Safari on iOS zooms the page into an input whose text is smaller than 16px. */
+@media (pointer: coarse) {
+  .field input {
+    height: var(--control-touch);
+    font: var(--text-transcript);
+  }
+}
