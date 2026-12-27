@@ -166,6 +166,18 @@ export class PlayedWorkspaces {
       attributes: { ...workspace.attributes, role: 'viewer', permissions: ['view'] },
     }));
   }
+
+  /** What another owner does to the user meanwhile: they work on tasks, and delete none. */
+  makeMember() {
+    this.workspaces = this.workspaces.map((workspace) => ({
+      ...workspace,
+      attributes: {
+        ...workspace.attributes,
+        role: 'member',
+        permissions: ['view', 'work_on_tasks', 'host_meetings'],
+      },
+    }));
+  }
 }
 
 function changed(task: TaskResource, facts: Partial<TaskFacts>): TaskResource {
@@ -387,6 +399,24 @@ function changeHandlers(
       api('/tasks/:id'),
       taskChange(async (task, request) => withDetails(task, await request.json())),
     ),
+    http.delete(api('/tasks/:id'), async ({ params, request }) => {
+      const answer = await refusedAsAny(request);
+      if (answer !== undefined) {
+        return answer;
+      }
+      const task = played.tasks.find(({ id }) => id === params['id']);
+      const workspace = played.workspaces.find(
+        ({ id }) => id === task?.relationships.workspace.data.id,
+      );
+      if (task === undefined || workspace === undefined) {
+        return refusal(404);
+      }
+      if (!workspace.attributes.permissions.includes('delete_tasks')) {
+        return refusal(403);
+      }
+      played.tasks = played.tasks.filter(({ id }) => id !== task.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
     http.put<PathParams, Schemas['AssignTaskDTO']>(
       api('/tasks/:id/assignee'),
       taskChange(async (task, request) => {

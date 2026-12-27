@@ -5,7 +5,7 @@ import { badgeVariants } from '#components/ui/badge';
 import { moveFocus } from '../ui/focus';
 import { NotAnswering } from '../ui/not-answering';
 import { PanelTitle } from '../ui/page-title';
-import { useMayWorkOnTasks } from '../workspaces/workspaces';
+import { useMayDeleteTasks, useMayWorkOnTasks } from '../workspaces/workspaces';
 import { AssigneeField } from './assignee-field';
 import { Due } from './due';
 import { Panel } from './panel';
@@ -86,6 +86,7 @@ function Content({ task, workspaceId }: { task: Task | null; workspaceId: string
 
 function Facts({ task, onEdit }: { task: Task; onEdit: () => void }) {
   const mayWorkOnTasks = useMayWorkOnTasks(task.workspaceId);
+  const mayDeleteTasks = useMayDeleteTasks(task.workspaceId);
   const status = useRef<HTMLOutputElement>(null);
 
   return (
@@ -105,6 +106,7 @@ function Facts({ task, onEdit }: { task: Task; onEdit: () => void }) {
       <TaskActions
         task={task}
         mayWorkOnTasks={mayWorkOnTasks}
+        mayDeleteTasks={mayDeleteTasks}
         onEdit={onEdit}
         onMoved={(pressed) => {
           if (status.current !== null) {

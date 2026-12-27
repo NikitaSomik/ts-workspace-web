@@ -16,6 +16,7 @@ import { Form } from '../ui/form';
 import { Message } from '../ui/message';
 import { TextArea } from '../ui/text-area';
 import { UNAVAILABLE } from '../ui/words';
+import { DeleteTaskButton } from './delete-task-button';
 import type { Task, Transition } from './task';
 import {
   moveTask,
@@ -61,6 +62,7 @@ const VARIANTS = {
 type TaskActionsProps = {
   task: Task;
   mayWorkOnTasks: boolean;
+  mayDeleteTasks: boolean;
   onEdit: () => void;
   /** `actions` hold what was pressed, which goes away with the old status. */
   onMoved: (actions: HTMLElement | null) => void;
@@ -70,8 +72,14 @@ type Reasons = { reason?: string | undefined };
 
 type Move = { transition: PlainTransition } | { transition: TransitionWithReason; reason: string };
 
-/** What can be done with the task: the transitions the monolith allows it, and an edit. */
-export function TaskActions({ task, mayWorkOnTasks, onEdit, onMoved }: TaskActionsProps) {
+/** What can be done with the task: the transitions the monolith allows it, an edit, deleting. */
+export function TaskActions({
+  task,
+  mayWorkOnTasks,
+  mayDeleteTasks,
+  onEdit,
+  onMoved,
+}: TaskActionsProps) {
   const [asking, setAsking] = useState<TransitionWithReason>();
   const [givenUp, setGivenUp] = useState<TransitionWithReason>();
   const actions = useRef<HTMLDivElement>(null);
@@ -82,6 +90,7 @@ export function TaskActions({ task, mayWorkOnTasks, onEdit, onMoved }: TaskActio
   );
   const isChanging = useIsMutating({ mutationKey: taskChangeKey(task.id) }) > 0;
   const outcome = moving.data;
+  const [isDeletionRefused, setIsDeletionRefused] = useState(false);
 
   function send(move: Move, onAnswer?: (answer: TransitionOutcome) => void) {
     if (moving.isPending) {
@@ -103,6 +112,7 @@ export function TaskActions({ task, mayWorkOnTasks, onEdit, onMoved }: TaskActio
   return (
     <div ref={actions} className="flex flex-col gap-3 empty:hidden">
       {asking === undefined && <Refusal hasFailed={moving.isError} outcome={outcome} />}
+      {isDeletionRefused && <Message>You can no longer delete tasks in this workspace.</Message>}
       {asking !== undefined && (
         <ReasonForm
           key={asking}
@@ -119,33 +129,45 @@ export function TaskActions({ task, mayWorkOnTasks, onEdit, onMoved }: TaskActio
           }}
         />
       )}
-      {asking === undefined && mayWorkOnTasks && (
+      {asking === undefined && (mayWorkOnTasks || mayDeleteTasks) && (
         <div className="flex flex-wrap gap-2">
-          {task.transitions.map((transition) => (
-            <Button
-              key={transition}
-              // The form for a reason goes away, and the focus returns to what has opened it.
-              {...(transition === givenUp && { ref: takeFocus })}
-              variant={VARIANTS[transition]}
-              disabled={moving.isPending}
-              onClick={() => {
-                if (transition === 'block' || transition === 'cancel') {
-                  moving.reset();
-                  setAsking(transition);
-                } else {
-                  send({ transition });
-                }
-              }}
-            >
-              {ICONS[transition]}
-              {NAMES[transition]}
-            </Button>
-          ))}
+          {mayWorkOnTasks &&
+            task.transitions.map((transition) => (
+              <Button
+                key={transition}
+                // The form for a reason goes away, and the focus returns to what has opened it.
+                {...(transition === givenUp && { ref: takeFocus })}
+                variant={VARIANTS[transition]}
+                disabled={moving.isPending}
+                onClick={() => {
+                  if (transition === 'block' || transition === 'cancel') {
+                    moving.reset();
+                    setAsking(transition);
+                  } else {
+                    send({ transition });
+                  }
+                }}
+              >
+                {ICONS[transition]}
+                {NAMES[transition]}
+              </Button>
+            ))}
           {/* A change still on its way is explained here when it is refused. */}
-          <Button variant="outline" disabled={isChanging} onClick={onEdit}>
-            <PencilIcon />
-            Edit
-          </Button>
+          {mayWorkOnTasks && (
+            <Button variant="outline" disabled={isChanging} onClick={onEdit}>
+              <PencilIcon />
+              Edit
+            </Button>
+          )}
+          {mayDeleteTasks && (
+            <DeleteTaskButton
+              task={task}
+              disabled={isChanging}
+              onRefused={() => {
+                setIsDeletionRefused(true);
+              }}
+            />
+          )}
         </div>
       )}
     </div>
