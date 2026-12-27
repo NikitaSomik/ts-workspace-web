@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Copies the monolith's OpenAPI file as it is at a branch, tag or commit, and records the
+# commit, so that a build never depends on what the monolith's main says that day.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+repository=NikitaSomik/php-workspace-service
+commit=$(git ls-remote "https://github.com/$repository" "${1:-main}" | cut -f1 | head -1)
+commit=${commit:-$1}
+
+curl --fail --silent --show-error --max-time 30 \
+    --output contracts/monolith/openapi.json.new \
+    "https://raw.githubusercontent.com/$repository/$commit/docs/openapi.json"
+mv contracts/monolith/openapi.json.new contracts/monolith/openapi.json
+echo "$commit" > contracts/monolith/COMMIT
+echo "contracts/monolith: the monolith at $commit"

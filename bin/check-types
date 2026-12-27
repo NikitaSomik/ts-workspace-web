@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+generated=$(mktemp -d)
+trap 'rm -rf "$generated"' EXIT
+bin/generate-types "$generated"
+if ! diff -r "$generated" src/api/generated; then
+    echo "src/api/generated is not what contracts/ generates. Run 'make types'."
+    exit 1
+fi

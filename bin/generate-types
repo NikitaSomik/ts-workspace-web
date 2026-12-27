@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Generates one file of types per service into the given folder. The generator lives in
+# tools/openapi-types with the TypeScript it supports (ADR 0002).
+set -euo pipefail
+target=$(realpath "$1")
+cd "$(dirname "$0")/.."
+
+for contract in contracts/*/openapi.json; do
+    service=$(basename "$(dirname "$contract")")
+    tools/openapi-types/node_modules/.bin/openapi-typescript "$contract" \
+        --output "$target/$service.d.ts" > /dev/null
+done

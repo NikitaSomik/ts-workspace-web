@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Oxlint, Stylelint and Vitest obey a comment or a .skip that switches a check off, so the
+# source is searched for them (ADR 0008). Generated files are not ours.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+found=$(git ls-files --cached --others --exclude-standard -- '*.ts' '*.tsx' '*.js' '*.css' \
+    ':!src/api/generated' ':!src/routeTree.gen.ts' |
+    xargs -r grep -nE '(oxlint|eslint|stylelint)-disable|@ts-(ignore|expect-error|nocheck)|prettier-ignore|\b(it|test|describe)\.(skip|only|todo|fixme|fails)\b')
+if [ -n "$found" ]; then
+    echo "$found"
+    echo "Fix the cause instead of switching the check off or skipping a test."
+    exit 1
+fi
