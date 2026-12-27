@@ -1,5 +1,5 @@
-import { useId, type ReactNode } from 'react';
-import styles from './text-field.module.css';
+import type { ReactNode, Ref } from 'react';
+import { Field, useControlProps } from './field';
 
 type TextFieldProps = {
   label: string;
@@ -10,6 +10,7 @@ type TextFieldProps = {
   onChange: (value: string) => void;
   hint?: string;
   error: ReactNode;
+  ref?: Ref<HTMLInputElement>;
 };
 
 export function TextField({
@@ -21,16 +22,15 @@ export function TextField({
   onChange,
   hint,
   error,
+  ref,
 }: TextFieldProps) {
-  const id = useId();
-  const noteId = `${id}-note`;
-  const isInvalid = error !== undefined;
+  const control = useControlProps({ hint, error });
 
   return (
-    <div className={styles['field']}>
-      <label htmlFor={id}>{label}</label>
+    <Field controlId={control.id} label={label} hint={hint} error={error}>
       <input
-        id={id}
+        {...control}
+        ref={ref}
         name={name}
         type={type}
         autoComplete={autoComplete}
@@ -39,19 +39,7 @@ export function TextField({
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        aria-invalid={isInvalid}
-        aria-describedby={isInvalid || hint !== undefined ? noteId : undefined}
       />
-      {isInvalid && (
-        <span className={styles['error']} id={noteId}>
-          {error}
-        </span>
-      )}
-      {!isInvalid && hint !== undefined && (
-        <span className={styles['hint']} id={noteId}>
-          {hint}
-        </span>
-      )}
-    </div>
+    </Field>
   );
 }

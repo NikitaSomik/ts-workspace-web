@@ -1,4 +1,4 @@
-import { hashKey, QueryCache, QueryClient } from '@tanstack/react-query';
+import { hashKey, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { createBrowserHistory, createRouter, type RouterHistory } from '@tanstack/react-router';
 import { SignedOutError } from './api/errors';
 import { profileQuery } from './auth/profile';
@@ -17,14 +17,9 @@ export function createApp({ history = createBrowserHistory() }: { history?: Rout
           forgetPreviousUser();
         }
       },
-      onError: (error) => {
-        // Without a profile nobody was signed in yet, and the route's guard leads to sign-in.
-        const wasSignedIn = queryClient.getQueryData(profileQuery.queryKey) !== undefined;
-        if (error instanceof SignedOutError && wasSignedIn) {
-          void endSession({ redirect: router.history.location.href });
-        }
-      },
+      onError: leaveWhenSignedOut,
     }),
+    mutationCache: new MutationCache({ onError: leaveWhenSignedOut }),
     // Offline a request fails like any other, and the screen says so; by default it would wait
     // in silence for the network.
     defaultOptions: {
@@ -35,6 +30,14 @@ export function createApp({ history = createBrowserHistory() }: { history?: Rout
       },
     },
   });
+
+  function leaveWhenSignedOut(error: Error) {
+    // Without a profile nobody was signed in yet, and the route's guard leads to sign-in.
+    const wasSignedIn = queryClient.getQueryData(profileQuery.queryKey) !== undefined;
+    if (error instanceof SignedOutError && wasSignedIn) {
+      void endSession({ redirect: router.history.location.href });
+    }
+  }
 
   /** The tabs share one session, so another user may have signed in elsewhere. */
   function forgetPreviousUser() {
@@ -82,7 +85,7 @@ export function createApp({ history = createBrowserHistory() }: { history?: Rout
       .matchRoutes(router.latestLocation)
       .some((match) => match.routeId === '/_signed-in');
     if (needsSession) {
-      await router.navigate({ to: '/sign-in', search });
+      await router.navigate({ to: '/sign-in', search, ignoreBlocker: true });
     }
     queryClient.clear();
   }

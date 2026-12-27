@@ -1,6 +1,6 @@
 import { UnexpectedAnswerError } from './errors';
 
-type ErrorDocument = {
+export type ErrorDocument = {
   errors: { detail: string; source?: { pointer?: string } }[];
 };
 

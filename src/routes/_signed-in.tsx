@@ -52,7 +52,7 @@ function Workplace({ user }: { user: User }) {
     mutationFn: signOut,
     onSuccess: async () => {
       sessionChannel.announce('signed-out');
-      await navigate({ to: '/sign-in' });
+      await navigate({ to: '/sign-in', ignoreBlocker: true });
       queryClient.clear();
     },
   });

@@ -42,3 +42,4 @@ Statuses:
 | [0008](0008-typescript-7-checks-the-types-and-oxlint-checks-the-code.md) | TypeScript 7 checks the types and Oxlint checks the code | accepted | 2026-12-27 |
 | [0009](0009-a-refused-field-is-explained-in-our-words-and-in-the-monoliths-for-the-rest.md) | A refused field is explained in our words, and in the monolith's for the rest | accepted | 2026-12-27 |
 | [0010](0010-the-first-page-opens-the-only-workspace-or-lists-them.md) | The first page opens the only workspace, or lists them | accepted | 2026-12-27 |
+| [0011](0011-a-form-asks-before-it-is-lost-and-a-refused-change-shows-the-task-as-it-is.md) | A form asks before it is lost, and a refused change shows the task as it is | accepted | 2026-12-27 |

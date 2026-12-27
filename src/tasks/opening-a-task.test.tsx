@@ -205,22 +205,29 @@ test('Escape closes a task after a press on its text', async () => {
   });
 });
 
-test('another filter closes the open task and keeps the focus', async () => {
+test('another filter leaves the open task, the focus and the tab’s title alone', async () => {
   const session = playMonolith('signed-in');
-  const login = taskOf({ title: 'Fix the login', assigneeId: '8' });
+  const login = taskOf({ title: 'Fix the login', assigneeId: '7' });
   session.tasks = [login];
-  const { user, address } = open(`${tasksAddress}/${login.id}`);
+  const { user, address } = open(`${tasksAddress}/${login.id}?assignee=me`);
   await screen.findByRole('heading', { name: 'Fix the login' });
-  await screen.findByRole('option', { name: 'Jonas Weiß' });
-  const assignee = screen.getByRole('combobox', { name: 'Assignee' });
+  const filters = screen.getByRole('main').querySelector('search')?.parentElement;
+  const assignee = within(filters ?? document.body).getByRole('combobox', { name: 'Assignee' });
+  await within(assignee).findByRole('option', { name: 'Jonas Weiß' });
 
   await user.selectOptions(assignee, 'Jonas Weiß');
 
-  await waitFor(() => {
-    expect(address()).toBe(`${tasksAddress}?assignee=8`);
-  });
-  expect(screen.queryByRole('region', { name: 'Task' })).not.toBeInTheDocument();
+  expect(await screen.findByText('No tasks match')).toBeVisible();
+  expect(address()).toBe(`${tasksAddress}/${login.id}?assignee=8`);
+  expect(screen.getByRole('heading', { name: 'Tasks' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Fix the login' })).toBeVisible();
   expect(assignee).toHaveFocus();
+  expect(document.title).toBe('Fix the login · Workspace');
+
+  await user.click(screen.getByRole('link', { name: 'Close task' }));
+  await waitFor(() => {
+    expect(document.title).toBe('Tasks · Workspace');
+  });
 });
 
 test('a task opened again takes the focus to its title', async () => {

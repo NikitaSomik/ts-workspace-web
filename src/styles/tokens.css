@@ -21,6 +21,7 @@
   --status-completed: light-dark(#20744a, #6fd0a0);
   --danger: light-dark(#b3341f, #ff9382);
 
+  --backdrop: light-dark(rgb(20 24 32 / 40%), rgb(0 0 0 / 60%));
   --shadow-over: 0 8px 28px light-dark(rgb(20 24 32 / 18%), rgb(0 0 0 / 60%));
 
   --font-sans: 'Inter Variable', system-ui, sans-serif;

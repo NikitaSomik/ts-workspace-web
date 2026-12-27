@@ -2,8 +2,9 @@ import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Button } from '../ui/button';
+import { Form } from '../ui/form';
 import { TextField } from '../ui/text-field';
-import { AccessForm, AccessPage } from './access-page';
+import { AccessPage } from './access-page';
 import { requestResetLink } from './password-reset';
 import { whyNotDone, whyNotEmail } from './words';
 
@@ -58,7 +59,7 @@ export function ForgotPasswordPage({ wayBack }: { wayBack: string | undefined })
   return (
     <AccessPage title="Forgot your password?">
       <p>We’ll email you a link to set a new one.</p>
-      <AccessForm errors={errors} refusal={refusal} onSubmit={submit}>
+      <Form errors={errors} refusal={refusal} onSubmit={submit}>
         <TextField
           label="Email"
           name="email"
@@ -71,7 +72,7 @@ export function ForgotPasswordPage({ wayBack }: { wayBack: string | undefined })
         <Button type="submit" variant="primary" disabled={request.isPending}>
           Send the link
         </Button>
-      </AccessForm>
+      </Form>
       <p>
         <Link to="/sign-in" search={{ redirect: wayBack }}>
           Back to sign in

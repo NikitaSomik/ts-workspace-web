@@ -1,15 +1,23 @@
-import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
+import type { components } from '../api/generated/monolith';
 import { monolith } from '../api/client';
 import { documentOf } from '../api/document-of';
 
-export type Workspace = { id: string; name: string };
+type Permission = components['schemas']['WorkspacePermission'];
+
+/** `permissions` are the user's own in this workspace. */
+export type Workspace = { id: string; name: string; permissions: Permission[] };
 
 /** The workspaces the user is a member of. */
 export const workspacesQuery = queryOptions({
   queryKey: ['workspaces'],
   queryFn: async ({ signal }): Promise<Workspace[]> => {
     const { data } = documentOf(await monolith.GET('/api/v1/workspaces', { signal }));
-    return data.map(({ id, attributes }) => ({ id, name: attributes.name }));
+    return data.map(({ id, attributes }) => ({
+      id,
+      name: attributes.name,
+      permissions: attributes.permissions,
+    }));
   },
 });
 
@@ -20,4 +28,11 @@ export async function isMemberOf(queryClient: QueryClient, workspaceId: string):
     return true;
   }
   return isListed(await queryClient.fetchQuery({ ...workspacesQuery, staleTime: 0 }));
+}
+
+/** Whether the user may create and change the tasks of the workspace. */
+export function useMayWorkOnTasks(workspaceId: string): boolean {
+  const { data: workspaces } = useSuspenseQuery(workspacesQuery);
+  const workspace = workspaces.find(({ id }) => id === workspaceId);
+  return workspace?.permissions.includes('work_on_tasks') ?? false;
 }

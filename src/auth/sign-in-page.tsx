@@ -2,11 +2,13 @@ import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Button } from '../ui/button';
+import { Form } from '../ui/form';
 import { Notice } from '../ui/message';
 import { TextField } from '../ui/text-field';
-import { AccessForm, AccessPage } from './access-page';
+import { UNAVAILABLE } from '../ui/words';
+import { AccessPage } from './access-page';
 import { signIn, type SignInOutcome } from './session';
-import { UNAVAILABLE, whyNotEmail } from './words';
+import { whyNotEmail } from './words';
 
 export const SIGN_IN_NOTICES = ['registered', 'password-changed'] as const;
 export type SignInNotice = (typeof SIGN_IN_NOTICES)[number];
@@ -53,7 +55,7 @@ export function SignInPage({ notice, wayBack, onSignedIn }: SignInPageProps) {
   return (
     <AccessPage title="Sign in">
       {notice !== undefined && <Notice>{NOTICE_WORDS[notice]}</Notice>}
-      <AccessForm errors={errors} refusal={refusal} onSubmit={submit}>
+      <Form errors={errors} refusal={refusal} onSubmit={submit}>
         <TextField
           label="Email"
           name="email"
@@ -75,7 +77,7 @@ export function SignInPage({ notice, wayBack, onSignedIn }: SignInPageProps) {
         <Button type="submit" variant="primary" disabled={attempt.isPending}>
           Sign in
         </Button>
-      </AccessForm>
+      </Form>
       <p>
         <Link to="/forgot-password" search={{ redirect: wayBack }}>
           Forgot your password?

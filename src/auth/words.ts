@@ -1,7 +1,8 @@
+import { UNAVAILABLE } from '../ui/words';
+
 const FULL_ADDRESS = /^\S+@\S+\.\S+$/;
 const MIN_PASSWORD_LENGTH = 8;
 
-export const UNAVAILABLE = 'Workspace isn’t answering. Try again.';
 export const PASSWORD_RULE = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
 
 /** Why the email cannot be sent yet; the rest is for the server to refuse. */

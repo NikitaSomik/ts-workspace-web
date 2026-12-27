@@ -1,0 +1,80 @@
+.panel {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100vh;
+  padding: var(--space-3) var(--space-6) var(--space-6);
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+  outline: none;
+}
+
+.panel h2 {
+  font: var(--text-title);
+  overflow-wrap: anywhere;
+}
+
+.panel h3,
+.panel dt {
+  font: var(--text-small-strong);
+}
+
+.panel p,
+.panel dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.panel p {
+  white-space: pre-wrap;
+}
+
+.top {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control);
+  height: var(--control);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+}
+
+.close:hover {
+  background: var(--surface-pressed);
+}
+
+@media (width < 1180px) {
+  .panel {
+    position: fixed;
+    z-index: 2;
+    inset: 0 0 0 auto;
+    align-self: stretch;
+    width: 380px;
+    height: auto;
+    box-shadow: var(--shadow-over);
+    overscroll-behavior: contain;
+  }
+}
+
+@media (width < 768px) {
+  .panel {
+    width: 100%;
+    border: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .close {
+    width: var(--control-touch);
+    height: var(--control-touch);
+  }
+}

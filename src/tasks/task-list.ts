@@ -44,8 +44,12 @@ export const taskCountQuery = (key: TaskGroupKey) =>
     queryFn: async (context) => (await fetchPage(key, { number: 1, size: 1 }, context)).total,
   });
 
+/** What every list and count of the workspace's tasks is kept under. */
+export const workspaceTasksKey = (workspaceId: string) =>
+  ['workspaces', workspaceId, 'tasks'] as const;
+
 function tasksKey({ workspaceId, filter: { search, assignee }, status }: TaskGroupKey) {
-  return ['workspaces', workspaceId, 'tasks', { search, assignee, status }] as const;
+  return [...workspaceTasksKey(workspaceId), { search, assignee, status }] as const;
 }
 
 async function fetchPage(

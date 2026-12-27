@@ -1,4 +1,11 @@
-import { http, HttpResponse, type HttpHandler } from 'msw';
+import {
+  http,
+  HttpResponse,
+  type DefaultBodyType,
+  type HttpHandler,
+  type PathParams,
+  type StrictRequest,
+} from 'msw';
 import type { components } from '../api/generated/monolith';
 
 type Schemas = components['schemas'];
@@ -6,6 +13,7 @@ type WorkspaceResource = Schemas['WorkspaceResource'];
 type MemberResource = Schemas['MemberResource'];
 type TaskResource = Schemas['TaskResource'];
 type TaskStatus = Schemas['TaskStatus'];
+type Invalid = components['responses']['ValidationError']['content']['application/vnd.api+json'];
 
 const jsonapi = { version: '1.1' };
 const notFound = { jsonapi, errors: [{ status: '404', detail: 'Not Found.' }] };
@@ -28,13 +36,18 @@ export function workspaceOf(number: number, name: string): WorkspaceResource {
 export const harborStudio = workspaceOf(1, 'Harbor Studio');
 export const personal = workspaceOf(2, 'Personal');
 
-export function memberOf(workspaceId: string, userId: string, name?: string): MemberResource {
+export function memberOf(
+  workspaceId: string,
+  userId: string,
+  name?: string,
+  role: Schemas['WorkspaceRole'] = 'member',
+): MemberResource {
   return {
     type: 'workspace_members',
     id: `1${userId}`,
     attributes: {
       ...(name !== undefined && { name }),
-      role: 'member',
+      role,
       joined_at: '2026-12-01T09:00:00+00:00',
     },
     relationships: {
@@ -58,16 +71,48 @@ type TaskFacts = {
 
 let lastTask = 0;
 
+type Links = TaskResource['links'];
+type Transition = Exclude<keyof Links, 'self'>;
+
+const TRANSITIONS: Record<Transition, { from: TaskStatus[]; to: TaskStatus }> = {
+  start: { from: ['todo'], to: 'in_progress' },
+  submit_for_review: { from: ['in_progress'], to: 'in_review' },
+  complete: { from: ['in_review'], to: 'completed' },
+  request_changes: { from: ['in_review'], to: 'in_progress' },
+  block: { from: ['in_progress'], to: 'blocked' },
+  unblock: { from: ['blocked'], to: 'in_progress' },
+  cancel: { from: ['todo', 'in_progress', 'blocked', 'in_review'], to: 'cancelled' },
+};
+
+function linksOf(id: string, status: TaskStatus): Links {
+  const self = `/api/v1/tasks/${id}`;
+  const link = (name: Transition) =>
+    TRANSITIONS[name].from.includes(status) && {
+      [name]: `${self}/${name.replaceAll('_', '-')}`,
+    };
+  return {
+    self,
+    ...link('start'),
+    ...link('submit_for_review'),
+    ...link('complete'),
+    ...link('request_changes'),
+    ...link('block'),
+    ...link('unblock'),
+    ...link('cancel'),
+  };
+}
+
 export function taskOf(facts: TaskFacts): TaskResource {
   lastTask += 1;
   const id = `01a2b71b-2049-75e8-b876-${String(lastTask).padStart(12, '0')}`;
+  const status = facts.status ?? 'todo';
   return {
     type: 'tasks',
     id,
     attributes: {
       title: facts.title,
       description: facts.description ?? null,
-      status: facts.status ?? 'todo',
+      status,
       cancellation_reason: facts.cancellationReason ?? null,
       block_reason: facts.blockReason ?? null,
       due_date: facts.dueDate ?? null,
@@ -81,7 +126,7 @@ export function taskOf(facts: TaskFacts): TaskResource {
         data: facts.assigneeId === undefined ? null : { type: 'users', id: facts.assigneeId },
       },
     },
-    links: { self: `/api/v1/tasks/${id}` },
+    links: linksOf(id, status),
   };
 }
 
@@ -101,6 +146,47 @@ export class PlayedWorkspaces {
   /** Lists of tasks and a single task are answered once this is settled. */
   tasksHeldUntil: Promise<void> = Promise.resolve();
   readonly taskLists: string[] = [];
+  changesAnswer: 'served' | 'unavailable' | 'unreachable' = 'served';
+  /** The field that a change of a task is refused for, and the reason. */
+  refusedField: { pointer: string; detail: string } | undefined;
+  /** Changes of tasks are answered once this is settled. */
+  changesHeldUntil: Promise<void> = Promise.resolve();
+  /** The changes asked for, as `POST start`. */
+  readonly changes: string[] = [];
+
+  /** What someone else does to the task meanwhile. */
+  change(taskId: string, facts: Partial<TaskFacts>) {
+    this.tasks = this.tasks.map((task) => (task.id === taskId ? changed(task, facts) : task));
+  }
+
+  /** What an owner does to the user meanwhile. */
+  makeViewer() {
+    this.workspaces = this.workspaces.map((workspace) => ({
+      ...workspace,
+      attributes: { ...workspace.attributes, role: 'viewer', permissions: ['view'] },
+    }));
+  }
+}
+
+function changed(task: TaskResource, facts: Partial<TaskFacts>): TaskResource {
+  const status = facts.status ?? task.attributes.status;
+  return {
+    ...task,
+    attributes: {
+      ...task.attributes,
+      title: facts.title ?? task.attributes.title,
+      status,
+      block_reason: status === 'blocked' ? (facts.blockReason ?? null) : null,
+      cancellation_reason: facts.cancellationReason ?? task.attributes.cancellation_reason,
+    },
+    relationships: {
+      ...task.relationships,
+      ...(facts.assigneeId !== undefined && {
+        assignee: { data: { type: 'users', id: facts.assigneeId } },
+      }),
+    },
+    links: linksOf(task.id, status),
+  };
 }
 
 const unavailable = () => new HttpResponse('<html>502 Bad Gateway</html>', { status: 502 });
@@ -194,7 +280,158 @@ export function workspaceHandlers(
       const body: Schemas['TaskResponseSchema'] = { jsonapi, data };
       return HttpResponse.json(body);
     }),
+    ...changeHandlers(played, api, refused),
   ];
+}
+
+const refusal = (status: 403 | 404 | 409) =>
+  HttpResponse.json({ jsonapi, errors: [{ status: String(status) }] }, { status });
+
+const invalid = (error: { detail: string; source?: { pointer: string } }) => {
+  const body: Invalid = { jsonapi, errors: [{ status: '422', ...error }] };
+  return HttpResponse.json(body, { status: 422 });
+};
+
+const isFinished = ({ attributes: { status } }: TaskResource) =>
+  status === 'completed' || status === 'cancelled';
+const withAssignee = (task: TaskResource, assignee: { type: 'users'; id: string } | null) => ({
+  ...task,
+  relationships: { ...task.relationships, assignee: { data: assignee } },
+});
+const move = (task: TaskResource, name: Transition, facts: Partial<TaskFacts>) => {
+  const { from, to } = TRANSITIONS[name];
+  return from.includes(task.attributes.status)
+    ? changed(task, { ...facts, status: to })
+    : refusal(409);
+};
+
+function changeHandlers(
+  played: PlayedWorkspaces,
+  api: (path: string) => string,
+  refused: () => Response | undefined,
+): HttpHandler[] {
+  const mayWork = (workspaceId: unknown) => {
+    const workspace = played.workspaces.find(({ id }) => id === workspaceId);
+    if (workspace === undefined) {
+      return refusal(404);
+    }
+    return workspace.attributes.permissions.includes('work_on_tasks') ? undefined : refusal(403);
+  };
+  const refusedAsAny = async (request: Request) => {
+    played.changes.push(`${request.method} ${new URL(request.url).pathname.split('/').at(-1)}`);
+    await played.changesHeldUntil;
+    if (played.changesAnswer === 'unreachable') {
+      return HttpResponse.error();
+    }
+    if (played.changesAnswer === 'unavailable') {
+      return unavailable();
+    }
+    if (played.refusedField !== undefined) {
+      const { pointer, detail } = played.refusedField;
+      return invalid({ detail, source: { pointer } });
+    }
+    return refused();
+  };
+  /** Answers with the task as `change` makes it, unless the change is refused. */
+  const taskChange =
+    <Body extends DefaultBodyType>(
+      change: (
+        task: TaskResource,
+        request: StrictRequest<Body>,
+      ) => Promise<TaskResource | Response>,
+    ) =>
+    async ({ params, request }: { params: PathParams; request: StrictRequest<Body> }) => {
+      const answer = await refusedAsAny(request);
+      if (answer !== undefined) {
+        return answer;
+      }
+      const task = played.tasks.find(({ id }) => id === params['id']);
+      if (task === undefined) {
+        return refusal(404);
+      }
+      const notAllowed = mayWork(task.relationships.workspace.data.id);
+      if (notAllowed !== undefined) {
+        return notAllowed;
+      }
+      const data = await change(task, request);
+      if (!('attributes' in data)) {
+        return data;
+      }
+      played.tasks = played.tasks.map((kept) => (kept.id === data.id ? data : kept));
+      const body: Schemas['TaskResponseSchema'] = { jsonapi, data };
+      return HttpResponse.json(body);
+    };
+  const transition = (name: Exclude<Transition, 'block' | 'cancel'>) =>
+    http.post(
+      api(`/tasks/:id/${name.replaceAll('_', '-')}`),
+      taskChange((task) => Promise.resolve(move(task, name, {}))),
+    );
+
+  return [
+    http.post<PathParams, Schemas['CreateTaskDTO']>(
+      api('/workspaces/:id/tasks'),
+      async ({ params, request }) => {
+        const answer = (await refusedAsAny(request)) ?? mayWork(params['id']);
+        if (answer !== undefined) {
+          return answer;
+        }
+        const details = await request.json();
+        const created = taskOf({ title: details.title, workspaceId: String(params['id']) });
+        const data = withDetails(created, details);
+        played.tasks = [...played.tasks, data];
+        const body: Schemas['TaskResponseSchema'] = { jsonapi, data };
+        return HttpResponse.json(body, { status: 201 });
+      },
+    ),
+    http.put<PathParams, Schemas['UpdateTaskDetailsDTO']>(
+      api('/tasks/:id'),
+      taskChange(async (task, request) => withDetails(task, await request.json())),
+    ),
+    http.put<PathParams, Schemas['AssignTaskDTO']>(
+      api('/tasks/:id/assignee'),
+      taskChange(async (task, request) => {
+        const { user_id: userId } = await request.json();
+        const member = played.members.find(
+          ({ relationships }) => relationships.user.data.id === String(userId),
+        );
+        if (member === undefined || member.attributes.role === 'viewer') {
+          return invalid({
+            detail: 'A task is assigned to an owner or a member of its workspace.',
+          });
+        }
+        return isFinished(task)
+          ? refusal(409)
+          : withAssignee(task, { type: 'users', id: String(userId) });
+      }),
+    ),
+    http.delete(
+      api('/tasks/:id/assignee'),
+      taskChange((task) =>
+        Promise.resolve(isFinished(task) ? refusal(409) : withAssignee(task, null)),
+      ),
+    ),
+    transition('start'),
+    transition('submit_for_review'),
+    transition('complete'),
+    transition('request_changes'),
+    transition('unblock'),
+    http.post<PathParams, Schemas['BlockTaskDTO']>(
+      api('/tasks/:id/block'),
+      taskChange(async (task, request) =>
+        move(task, 'block', { blockReason: (await request.json()).reason }),
+      ),
+    ),
+    http.post<PathParams, Schemas['CancelTaskDTO']>(
+      api('/tasks/:id/cancel'),
+      taskChange(async (task, request) =>
+        move(task, 'cancel', { cancellationReason: (await request.json()).reason }),
+      ),
+    ),
+  ];
+}
+
+function withDetails(task: TaskResource, details: Schemas['CreateTaskDTO']): TaskResource {
+  return { ...task, attributes: { ...task.attributes, ...details } };
 }
 
 /** Dates in order and no date last, as PostgreSQL puts them. */
