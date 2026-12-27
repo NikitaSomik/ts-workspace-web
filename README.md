@@ -24,6 +24,7 @@ with the alternatives that lost and what the choice costs.
 | Who words a refused field? | We do for the common slips, checked before the request; the monolith for the rest, at the field it names | [0009](docs/adr/0009-a-refused-field-is-explained-in-our-words-and-in-the-monoliths-for-the-rest.md) |
 | What opens first? | The tasks of the only workspace, or the list of workspaces when there are several | [0010](docs/adr/0010-the-first-page-opens-the-only-workspace-or-lists-them.md) |
 | What if a change is refused, or a form is closed? | The refusal is explained and the task shown as it is now; a form with something typed asks first | [0011](docs/adr/0011-a-form-asks-before-it-is-lost-and-a-refused-change-shows-the-task-as-it-is.md) |
+| How is a task deleted? | By an owner, after a question; one already gone counts as deleted | [0013](docs/adr/0013-a-task-is-deleted-after-a-question-and-one-already-gone-counts-as-deleted.md) |
 | Where is a workspace created? | On a page of its own, from the workspace menu or the list | [0014](docs/adr/0014-a-workspace-is-created-on-a-page-of-its-own-from-the-workspace-menu.md) |
 
 The words are in the [glossary](GLOSSARY.md).
@@ -31,9 +32,10 @@ The words are in the [glossary](GLOSSARY.md).
 ## What is here now
 
 Registration, signing in and out, a new password through a letter, the refresh of an expired
-session, and the choice of a theme. Workspaces with a menu between them and a new one created from it, and their tasks: the
-list by status, a search, a filter by assignee; a task is created, edited, given to someone and
-moved through its statuses. Deleting a task and its history come next.
+session, and the choice of a theme. Workspaces with a menu between them, from which a new one is
+created, and their tasks: the list by status, a search, a filter by assignee; a task is created,
+edited, given to someone and moved through its statuses, and an owner deletes it. A task's history
+comes next.
 
 ## Quick start
 

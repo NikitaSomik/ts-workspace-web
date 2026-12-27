@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { PlusIcon } from 'lucide-react';
 import { Button, buttonVariants } from '#components/ui/button';
+import { Notice } from '../ui/message';
 import { NotAnswering } from '../ui/not-answering';
 import { PageState } from '../ui/page-state';
 import { focusPageTitle, PageTitle } from '../ui/page-title';
@@ -17,10 +18,17 @@ import { taskCountQuery, taskGroupQuery } from './task-list';
 type TasksPageProps = {
   workspaceId: string;
   search: TaskListSearch;
+  /** The title of a task deleted a moment ago from the panel. */
+  deletedTitle: string | undefined;
   onSearch: (search: TaskListSearch) => void;
 };
 
-export function TasksPage({ workspaceId, search: address, onSearch }: TasksPageProps) {
+export function TasksPage({
+  workspaceId,
+  search: address,
+  deletedTitle,
+  onSearch,
+}: TasksPageProps) {
   const { cancelled, ...filter } = address;
   const { data: members } = useQuery(membersQuery(workspaceId));
   const mayWorkOnTasks = useMayWorkOnTasks(workspaceId);
@@ -43,6 +51,13 @@ export function TasksPage({ workspaceId, search: address, onSearch }: TasksPageP
           </Link>
         )}
       </div>
+      {deletedTitle !== undefined && (
+        <div className="px-5 pb-4">
+          <Notice>
+            <span className="min-w-0 wrap-anywhere">“{deletedTitle}” is deleted.</span>
+          </Notice>
+        </div>
+      )}
       <TaskFilters
         filter={filter}
         members={members}

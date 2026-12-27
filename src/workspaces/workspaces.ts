@@ -33,9 +33,24 @@ export async function isMemberOf(queryClient: QueryClient, workspaceId: string):
   return isListed(await queryClient.fetchQuery({ ...workspacesQuery, staleTime: 0 }));
 }
 
+/** Whether the user is a member now, as the monolith answers anew. */
+export async function isStillMemberOf(queryClient: QueryClient, workspaceId: string) {
+  const workspaces = await queryClient.fetchQuery({ ...workspacesQuery, staleTime: 0 });
+  return workspaces.some(({ id }) => id === workspaceId);
+}
+
 /** Whether the user may create and change the tasks of the workspace. */
 export function useMayWorkOnTasks(workspaceId: string): boolean {
+  return useHasPermission(workspaceId, 'work_on_tasks');
+}
+
+/** Whether the user may delete the tasks of the workspace. */
+export function useMayDeleteTasks(workspaceId: string): boolean {
+  return useHasPermission(workspaceId, 'delete_tasks');
+}
+
+function useHasPermission(workspaceId: string, permission: Permission): boolean {
   const { data: workspaces } = useSuspenseQuery(workspacesQuery);
   const workspace = workspaces.find(({ id }) => id === workspaceId);
-  return workspace?.permissions.includes('work_on_tasks') ?? false;
+  return workspace?.permissions.includes(permission) ?? false;
 }
