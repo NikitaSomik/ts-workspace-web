@@ -41,8 +41,12 @@ _Avoid_: mode, colour scheme
 The tasks of one status in the list, with a heading and the count of all of them.
 _Avoid_: section, column
 
+**Transition**:
+A move of a task from one status to another, named in the task's links while it is allowed.
+_Avoid_: status change, action
+
 **Panel**:
-What opens beside a page without leaving it, such as an open task. It has its own address.
+What opens beside a page without leaving it, such as an open task or the form of a new one. It has its own address.
 _Avoid_: drawer, modal, sidebar
 
 **Token (design)**:

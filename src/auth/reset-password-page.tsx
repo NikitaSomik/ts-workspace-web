@@ -2,8 +2,9 @@ import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Button } from '../ui/button';
+import { Form } from '../ui/form';
 import { TextField } from '../ui/text-field';
-import { AccessForm, AccessPage } from './access-page';
+import { AccessPage } from './access-page';
 import { setNewPassword } from './password-reset';
 import { PASSWORD_RULE, whyNotDone, whyNotNewPassword } from './words';
 
@@ -61,7 +62,7 @@ export function ResetPasswordPage({ token, onChanged }: ResetPasswordPageProps) 
 
   return (
     <AccessPage title="Set a new password">
-      <AccessForm errors={errors} refusal={refusal} onSubmit={submit}>
+      <Form errors={errors} refusal={refusal} onSubmit={submit}>
         <TextField
           label="New password"
           name="password"
@@ -75,7 +76,7 @@ export function ResetPasswordPage({ token, onChanged }: ResetPasswordPageProps) 
         <Button type="submit" variant="primary" disabled={change.isPending}>
           Set the password
         </Button>
-      </AccessForm>
+      </Form>
       <p>You’ll be signed out on all your devices.</p>
     </AccessPage>
   );

@@ -2,8 +2,9 @@ import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { Button } from '../ui/button';
+import { Form } from '../ui/form';
 import { TextField } from '../ui/text-field';
-import { AccessForm, AccessPage } from './access-page';
+import { AccessPage } from './access-page';
 import { registerAndSignIn } from './registration';
 import { PASSWORD_RULE, whyNotDone, whyNotEmail, whyNotNewPassword } from './words';
 
@@ -74,7 +75,7 @@ export function RegisterPage({ wayBack, onSignedIn, onRegistered }: RegisterPage
 
   return (
     <AccessPage title="Create an account">
-      <AccessForm errors={errors} refusal={refusal} onSubmit={submit}>
+      <Form errors={errors} refusal={refusal} onSubmit={submit}>
         <TextField
           label="Name"
           name="name"
@@ -106,7 +107,7 @@ export function RegisterPage({ wayBack, onSignedIn, onRegistered }: RegisterPage
         <Button type="submit" variant="primary" disabled={attempt.isPending || isRegistered}>
           Create account
         </Button>
-      </AccessForm>
+      </Form>
       <p>
         Already have an account?{' '}
         <Link to="/sign-in" search={{ redirect: wayBack }}>

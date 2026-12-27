@@ -2,6 +2,11 @@ import type { components } from '../api/generated/monolith';
 
 export type TaskStatus = components['schemas']['TaskStatus'];
 
+type TaskResource = components['schemas']['TaskResource'];
+
+/** A move from one status to another, as the monolith names it in the task's links. */
+export type Transition = Exclude<keyof TaskResource['links'], 'self'>;
+
 export type Task = {
   id: string;
   workspaceId: string;
@@ -13,6 +18,8 @@ export type Task = {
   /** A day, as `2026-12-31`. */
   dueDate: string | undefined;
   assigneeId: string | undefined;
+  /** What the monolith allows in this status; nothing once the task is finished. */
+  transitions: Transition[];
 };
 
 export const STATUS_NAMES: Record<TaskStatus, string> = {
@@ -24,11 +31,17 @@ export const STATUS_NAMES: Record<TaskStatus, string> = {
   cancelled: 'Cancelled',
 };
 
-export function taskFrom({
-  id,
-  attributes,
-  relationships,
-}: components['schemas']['TaskResource']): Task {
+const TRANSITIONS: Transition[] = [
+  'start',
+  'submit_for_review',
+  'complete',
+  'request_changes',
+  'block',
+  'unblock',
+  'cancel',
+];
+
+export function taskFrom({ id, attributes, relationships, links }: TaskResource): Task {
   return {
     id,
     workspaceId: relationships.workspace.data.id,
@@ -38,5 +51,6 @@ export function taskFrom({
     reason: attributes.block_reason ?? attributes.cancellation_reason ?? undefined,
     dueDate: attributes.due_date ?? undefined,
     assigneeId: relationships.assignee.data?.id,
+    transitions: TRANSITIONS.filter((transition) => links[transition] !== undefined),
   };
 }

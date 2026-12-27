@@ -4,15 +4,15 @@
 }
 
 @media (width >= 1180px) {
-  .withTask {
+  .withPanel {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 380px;
   }
 }
 
-/* The open task covers the screen. The list keeps its place in the layout, and so its scroll. */
+/* The panel covers the screen. The list keeps its place in the layout, and so its scroll. */
 @media (width < 768px) {
-  .withTask .list {
+  .withPanel .list {
     visibility: hidden;
   }
 }

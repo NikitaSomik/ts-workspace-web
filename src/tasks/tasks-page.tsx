@@ -1,10 +1,14 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { Button } from '../ui/button';
+import button from '../ui/button.module.css';
 import { NotAnswering } from '../ui/not-answering';
 import { PageState } from '../ui/page-state';
 import { focusPageTitle, PageTitle } from '../ui/page-title';
 import { membersQuery, type Member } from '../workspaces/members';
+import { useMayWorkOnTasks } from '../workspaces/workspaces';
 import type { TaskFilter, TaskListSearch } from './filter';
+import { NEW_TASK_LINK_ID } from './new-task-panel';
 import type { TaskStatus } from './task';
 import { TaskFilters } from './task-filters';
 import { TaskGroup } from './task-group';
@@ -20,11 +24,24 @@ type TasksPageProps = {
 export function TasksPage({ workspaceId, search: address, onSearch }: TasksPageProps) {
   const { cancelled, ...filter } = address;
   const { data: members } = useQuery(membersQuery(workspaceId));
+  const mayWorkOnTasks = useMayWorkOnTasks(workspaceId);
 
   return (
     <>
       <div className={styles['head']}>
         <PageTitle>{filter.assignee === 'me' ? 'My tasks' : 'Tasks'}</PageTitle>
+        {mayWorkOnTasks && (
+          <Link
+            id={NEW_TASK_LINK_ID}
+            to="/workspaces/$workspaceId/tasks/new"
+            params={{ workspaceId }}
+            search={(current) => current}
+            resetScroll={false}
+            className={`${button['button']} ${button['primary']}`}
+          >
+            New task
+          </Link>
+        )}
       </div>
       <TaskFilters
         filter={filter}

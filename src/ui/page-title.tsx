@@ -14,7 +14,10 @@ export function PageTitle({ children }: TitleProps) {
 
   // Before the effects of a panel that opens with its page: the panel has the last word.
   useLayoutEffect(() => {
-    document.title = tabTitle(children);
+    // An open panel names the tab, whatever becomes of the page beside it.
+    if (document.querySelector('[data-panel] h2') === null) {
+      document.title = tabTitle(children);
+    }
   }, [children]);
 
   useLayoutEffect(() => {
@@ -33,12 +36,9 @@ export function PanelTitle({ children }: TitleProps) {
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    const pageTitle = document.title;
     document.title = tabTitle(children);
     return () => {
-      if (document.title === tabTitle(children)) {
-        document.title = pageTitle;
-      }
+      document.title = tabTitle(document.querySelector('h1')?.textContent ?? '');
     };
   }, [children]);
 
