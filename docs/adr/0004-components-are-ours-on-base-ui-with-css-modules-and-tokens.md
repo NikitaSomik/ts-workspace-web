@@ -1,0 +1,34 @@
+# 0004. Components are ours, on Base UI, with CSS Modules and design tokens
+
+- Status: accepted
+- Date: YYYY-MM-DD
+- Implemented in: —
+
+## Context
+
+The look is chosen and written down as tokens for a light and a dark theme. Dialogs, menus
+and selects are hard to make right for a keyboard and a screen reader.
+
+## Decision
+
+- Base UI gives behaviour without styles: dialog, menu, select, tooltip.
+- Components are styled with CSS Modules and read colours, spacing and sizes only from CSS
+  variables. A raw colour outside `src/styles/tokens.css` fails the lint.
+- A token holds both themes in one place, as `light-dark(…)`; the page's `color-scheme`
+  chooses.
+- The theme is the device's until the user chooses one in the profile menu. The choice is
+  kept in the browser.
+- Inter is served from our origin.
+
+## Alternatives considered
+
+- **shadcn/ui with Tailwind.** The fastest start, and it also builds on Base UI by default
+  since July 2026. It brings its own look, which we would then undo.
+- **Radix.** Still supported and similar in scope. Base UI is where new shadcn projects
+  start.
+- **MUI or Mantine.** Complete, and recognisable at a glance.
+
+## Consequences
+
+- We write about ten components ourselves.
+- Two themes double what is checked by eye and by the accessibility tests.

@@ -1,0 +1,43 @@
+# Glossary
+
+The words of the web client, as code, ADRs and conversations use them. A name in the code
+takes its words from here; a word under _Avoid_ is not used for that thing. A new term is
+added here when it is settled, in the same pull request.
+
+The words shared with the services (user, workspace, member, permission, task, plan,
+meeting, transcript) mean what the monolith's
+[glossary](https://github.com/NikitaSomik/php-workspace-service/blob/main/GLOSSARY.md) says
+and are not redefined here.
+
+**Contract**:
+A service's OpenAPI file, copied into `contracts/` with the commit it came from.
+_Avoid_: schema (for the file), spec
+
+**Session**:
+What the monolith's two cookies stand for: a signed-in user in this browser. Scripts cannot
+see it; the profile's answer tells whether it is alive.
+_Avoid_: token, auth state
+
+**Refresh**:
+Asking the monolith for a new access token with the refresh token's cookie, once, when a
+request is answered `401`.
+_Avoid_: renew, silent login
+
+**Sign in, sign out**:
+To start and to end a session, in code and on screen; only the API's paths say `login` and
+`logout`.
+_Avoid_: log in, log out
+
+**Way back**:
+The page of ours a user is returned to after sign-in, kept in the address of the sign-in
+page.
+_Avoid_: next, return URL
+
+**Theme**:
+What the user chose: light, dark, or the same as the device.
+_Avoid_: mode, colour scheme
+
+**Token (design)**:
+A named colour, distance or text style from the design system, a CSS variable in
+`src/styles/tokens.css`.
+_Avoid_: theme variable
