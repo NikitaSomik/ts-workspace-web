@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useChildMatches, useNavigate } from '@tanstack/react-router';
 import { cn } from 'cn';
+import { DeletionNoticeProvider, useDeletionNotice } from '../tasks/deletion-notice';
 import { parseTaskListSearch } from '../tasks/filter';
 import { TasksPage } from '../tasks/tasks-page';
 
@@ -13,6 +14,7 @@ function Tasks() {
   const isPanelOpen = useChildMatches({ select: (matches) => matches.length > 0 });
   const search = Route.useSearch();
   const navigate = useNavigate();
+  const { deletedTitle, tellDeleted } = useDeletionNotice();
 
   return (
     <div className={isPanelOpen ? 'beside:grid beside:grid-cols-[minmax(0,1fr)_380px]' : undefined}>
@@ -22,12 +24,15 @@ function Tasks() {
           key={workspaceId}
           workspaceId={workspaceId}
           search={search}
+          deletedTitle={deletedTitle}
           onSearch={(changed) => {
             void navigate({ to: '.', search: changed, resetScroll: false });
           }}
         />
       </div>
-      <Outlet />
+      <DeletionNoticeProvider value={tellDeleted}>
+        <Outlet />
+      </DeletionNoticeProvider>
     </div>
   );
 }

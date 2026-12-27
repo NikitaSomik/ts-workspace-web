@@ -114,17 +114,17 @@ test('an edit that is refused or not answered keeps what was typed', async () =>
 
 test('a task goes from its start to its end, a button for each step', async () => {
   const { user } = await openTask();
-  expect(await buttons()).toEqual(['Start', 'Cancel task', 'Edit']);
+  expect(await buttons()).toEqual(['Start', 'Cancel task', 'Edit', 'Delete']);
 
   await user.click(press('Start'));
   expect(within(await group('In progress')).getByRole('link')).toHaveTextContent('Fix the login');
-  expect(await buttons()).toEqual(['Submit for review', 'Block', 'Cancel task', 'Edit']);
+  expect(await buttons()).toEqual(['Submit for review', 'Block', 'Cancel task', 'Edit', 'Delete']);
   expect(within(await panel()).getByRole('status')).toHaveFocus();
   expect(within(await panel()).getByRole('status')).toHaveTextContent('In progress');
 
   await user.click(press('Submit for review'));
   await group('In review');
-  expect(await buttons()).toEqual(['Complete', 'Request changes', 'Cancel task', 'Edit']);
+  expect(await buttons()).toEqual(['Complete', 'Request changes', 'Cancel task', 'Edit', 'Delete']);
 
   await user.click(press('Request changes'));
   await group('In progress');
@@ -132,7 +132,7 @@ test('a task goes from its start to its end, a button for each step', async () =
   await group('In review');
   await user.click(press('Complete'));
   await group('Completed');
-  expect(await buttons()).toEqual(['Edit']);
+  expect(await buttons()).toEqual(['Edit', 'Delete']);
   expect(within(await panel()).queryByRole('combobox')).not.toBeInTheDocument();
 });
 
@@ -163,7 +163,7 @@ test('a task is cancelled with a reason, after a warning that it is for good', a
 
   expect(await screen.findByRole('heading', { name: 'Why it was cancelled' })).toBeVisible();
   expect(await screen.findByRole('button', { name: 'Show cancelled (1)' })).toBeVisible();
-  expect(await buttons()).toEqual(['Edit']);
+  expect(await buttons()).toEqual(['Edit', 'Delete']);
 });
 
 test('a task that is not to be cancelled after all is left alone', async () => {
@@ -244,7 +244,7 @@ test('a step someone else has taken already is explained, with the task as it is
   expect(await screen.findByRole('alert')).toHaveTextContent(MEANWHILE);
   expect(within(await panel()).getByRole('status')).toHaveTextContent('Completed');
   expect(within(await panel()).getByRole('status')).toHaveFocus();
-  expect(await buttons()).toEqual(['Edit']);
+  expect(await buttons()).toEqual(['Edit', 'Delete']);
   expect(await screen.findByRole('region', { name: 'Completed' })).toBeVisible();
 });
 

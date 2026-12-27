@@ -44,3 +44,4 @@ Statuses:
 | [0010](0010-the-first-page-opens-the-only-workspace-or-lists-them.md) | The first page opens the only workspace, or lists them | accepted | 2026-12-27 |
 | [0011](0011-a-form-asks-before-it-is-lost-and-a-refused-change-shows-the-task-as-it-is.md) | A form asks before it is lost, and a refused change shows the task as it is | accepted | 2026-12-27 |
 | [0012](0012-components-come-from-shadcn-ui-on-tailwind-and-live-in-our-repository.md) | Components come from shadcn/ui on Tailwind, and live in our repository | accepted | 2026-12-27 |
+| [0013](0013-a-task-is-deleted-after-a-question-and-one-already-gone-counts-as-deleted.md) | A task is deleted after a question, and one already gone counts as deleted | accepted | 2026-12-27 |

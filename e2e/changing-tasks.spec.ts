@@ -48,7 +48,7 @@ test('a user creates a task, takes it and brings it to its end', async ({ page }
   await expect(
     page.getByRole('region', { name: 'Completed' }).getByRole('link', { name: title }),
   ).toBeVisible();
-  await expect(panel(page).getByRole('button')).toHaveText(['Edit']);
+  await expect(panel(page).getByRole('button')).toHaveText(['Edit', 'Delete']);
 });
 
 test('a user edits a task and blocks it with a reason, by the keyboard alone', async ({ page }) => {
@@ -200,4 +200,23 @@ test('the form and the open task fit the narrowest screen', async ({ page }) => 
   await press(page, 'Edit');
   await expect(page.getByLabel('Title')).toBeFocused();
   expect(await width()).toBeLessThanOrEqual(320);
+});
+
+test('an owner deletes a task, and the list goes on without it', async ({ page }) => {
+  const title = `Remove the test task ${randomUUID()}`;
+  await openOwnTasks(page);
+  await createTask(page, title);
+
+  await press(page, 'Delete');
+  const question = page.getByRole('alertdialog', { name: 'Delete this task?' });
+  await expect(question).toContainText(`“${title}” can’t be brought back.`);
+  await question.getByRole('button', { name: 'Delete task' }).click();
+
+  await expect(panel(page)).toBeHidden();
+  await expect(page.getByRole('status')).toHaveText(`“${title}” is deleted.`);
+  await expect(page.getByRole('link', { name: title })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Tasks' })).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible();
+  await expect(page.getByRole('link', { name: title })).toBeHidden();
 });
