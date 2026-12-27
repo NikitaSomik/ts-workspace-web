@@ -8,16 +8,19 @@ type Permission = components['schemas']['WorkspacePermission'];
 /** `permissions` are the user's own in this workspace. */
 export type Workspace = { id: string; name: string; permissions: Permission[] };
 
+export function workspaceFrom({
+  id,
+  attributes,
+}: components['schemas']['WorkspaceResource']): Workspace {
+  return { id, name: attributes.name, permissions: attributes.permissions };
+}
+
 /** The workspaces the user is a member of. */
 export const workspacesQuery = queryOptions({
   queryKey: ['workspaces'],
   queryFn: async ({ signal }): Promise<Workspace[]> => {
     const { data } = documentOf(await monolith.GET('/api/v1/workspaces', { signal }));
-    return data.map(({ id, attributes }) => ({
-      id,
-      name: attributes.name,
-      permissions: attributes.permissions,
-    }));
+    return data.map(workspaceFrom);
   },
 });
 
