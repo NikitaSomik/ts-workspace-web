@@ -61,6 +61,34 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
     expect(await findings()).toEqual([]);
 
+    await page.goto('/register');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByText('Enter your name.')).toBeVisible();
+    expect(await findings()).toEqual([]);
+
+    await page.goto('/sign-in?notice=password-changed');
+    await expect(page.getByRole('status')).toBeVisible();
+    expect(await findings()).toEqual([]);
+
+    await page.goto('/forgot-password');
+    await expect(page.getByRole('button', { name: 'Send the link' })).toBeVisible();
+    expect(await findings()).toEqual([]);
+
+    // Answered here: the monolith allows ten letters an hour, and only the page matters.
+    await page.route('**/password-reset-links', (route) => route.fulfill({ status: 202 }));
+    await page.getByLabel('Email').fill(marta.email);
+    await page.getByRole('button', { name: 'Send the link' }).click();
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+    expect(await findings()).toEqual([]);
+
+    await page.goto('/reset-password#cut-short');
+    await expect(page.getByRole('button', { name: 'Set the password' })).toBeVisible();
+    expect(await findings()).toEqual([]);
+
+    await page.goto('/reset-password');
+    await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
+    expect(await findings()).toEqual([]);
+
     await page.goto('/nothing-here');
     await expect(page.getByRole('heading', { name: 'There’s no page here' })).toBeVisible();
     expect(await findings()).toEqual([]);
@@ -78,4 +106,31 @@ test('a chosen theme wins over the device’s and survives a reload', async ({ p
 
   await expect(homePage(page)).toBeVisible();
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(21, 24, 29)');
+});
+
+for (const address of [
+  '/sign-in',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/nothing-here',
+]) {
+  test(`${address} fits the narrowest screen without scrolling sideways`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(address);
+    await expect(page.getByRole('heading')).toBeVisible();
+
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width).toBeLessThanOrEqual(320);
+  });
+}
+
+test('the page behind the sign-in fits the narrowest screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/sign-in');
+  await signIn(page);
+  await expect(homePage(page)).toBeVisible();
+
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(320);
 });

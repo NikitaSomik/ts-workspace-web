@@ -1,8 +1,8 @@
 # 0008. TypeScript 7 checks the types and Oxlint checks the code
 
 - Status: accepted
-- Date: YYYY-MM-DD
-- Implemented in: —
+- Date: 2026-12-27
+- Implemented in: [#1](https://github.com/NikitaSomik/ts-workspace-web/pull/1)
 
 ## Context
 

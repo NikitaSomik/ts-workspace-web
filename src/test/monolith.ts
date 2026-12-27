@@ -16,6 +16,46 @@ const unauthorized: Unauthorized = {
   errors: [{ status: '401', detail: 'Unauthorized.' }],
 };
 
+type Invalid = components['responses']['ValidationError']['content']['application/vnd.api+json'];
+
+const refusal = (status: string, detail: string) => ({
+  jsonapi: { version: '1.1' },
+  errors: [{ status, detail }],
+});
+
+const throttled = () =>
+  HttpResponse.json(refusal('429', 'Too many requests. Please try again later.'), {
+    status: 429,
+    headers: { 'Retry-After': '3601' },
+  });
+
+const leakedPassword: Invalid = {
+  jsonapi: { version: '1.1' },
+  errors: [
+    {
+      status: '422',
+      detail: 'This password has been leaked in a data breach, it must not be used.',
+      source: { pointer: '/password' },
+    },
+  ],
+};
+
+type Common = 'accepted' | 'throttled' | 'unavailable' | 'unreachable';
+
+/** The answers that every form of a signed-out user can get; undefined when it is accepted. */
+function commonRefusal(answer: string) {
+  switch (answer) {
+    case 'throttled':
+      return throttled();
+    case 'unavailable':
+      return new HttpResponse(null, { status: 503 });
+    case 'unreachable':
+      return HttpResponse.error();
+    default:
+      return undefined;
+  }
+}
+
 const marta: Profile = {
   jsonapi: { version: '1.1' },
   data: {
@@ -37,12 +77,20 @@ class MonolithSession {
     'accepted';
   /** Sign-in is answered once this is settled. */
   signInHeldUntil: Promise<void> = Promise.resolve();
+  registration: Common | 'email-taken' | 'leaked-password' = 'accepted';
+  resetLink: Common | 'invalid-email' = 'accepted';
+  passwordReset: Common | 'link-not-found' | 'leaked-password' = 'accepted';
+  /** Registration, the reset link and the new password are answered once this is settled. */
+  formsHeldUntil: Promise<void> = Promise.resolve();
   signOut: 'accepted' | 'unavailable' = 'accepted';
   profile: 'served' | 'unavailable' = 'served';
   /** The profile is answered once this is settled. */
   profileHeldUntil: Promise<void> = Promise.resolve();
   readonly received: string[] = [];
   readonly signInBodies: unknown[] = [];
+  readonly registrationBodies: unknown[] = [];
+  readonly resetLinkBodies: unknown[] = [];
+  readonly passwordResetBodies: unknown[] = [];
 
   constructor(state: 'signed-in' | 'signed-out') {
     this.access = state === 'signed-in' ? 'valid' : 'expired';
@@ -102,6 +150,54 @@ class MonolithSession {
           case 'unreachable':
             return HttpResponse.error();
         }
+      }),
+      http.post(api('/auth/register'), async ({ request }) => {
+        this.registrationBodies.push(await request.json());
+        await this.formsHeldUntil;
+        if (this.registration === 'email-taken') {
+          return HttpResponse.json(refusal('409', 'Email is already taken.'), { status: 409 });
+        }
+        if (this.registration === 'leaked-password') {
+          return HttpResponse.json(leakedPassword, { status: 422 });
+        }
+        return commonRefusal(this.registration) ?? HttpResponse.json(marta, { status: 201 });
+      }),
+      http.post(api('/auth/password-reset-links'), async ({ request }) => {
+        this.resetLinkBodies.push(await request.json());
+        await this.formsHeldUntil;
+        if (this.resetLink === 'invalid-email') {
+          const invalid: Invalid = {
+            jsonapi: { version: '1.1' },
+            errors: [
+              {
+                status: '422',
+                detail: 'This value is not a valid email address.',
+                source: { pointer: '/email' },
+              },
+            ],
+          };
+          return HttpResponse.json(invalid, { status: 422 });
+        }
+        return commonRefusal(this.resetLink) ?? new HttpResponse(null, { status: 202 });
+      }),
+      http.post(api('/auth/password-resets'), async ({ request }) => {
+        this.passwordResetBodies.push(await request.json());
+        await this.formsHeldUntil;
+        if (this.passwordReset === 'link-not-found') {
+          return HttpResponse.json(
+            refusal('404', 'The link has expired, was used or was replaced by a newer one.'),
+            { status: 404 },
+          );
+        }
+        if (this.passwordReset === 'leaked-password') {
+          return HttpResponse.json(leakedPassword, { status: 422 });
+        }
+        const refused = commonRefusal(this.passwordReset);
+        if (refused === undefined) {
+          this.access = 'expired';
+          this.refresh = 'expired';
+        }
+        return refused ?? new HttpResponse(null, { status: 204 });
       }),
       http.post(api('/auth/logout'), () => {
         this.received.push('logout');

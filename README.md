@@ -21,13 +21,15 @@ with the alternatives that lost and what the choice costs.
 | How will meetings look? | Our interface on LiveKit's client, in a chunk of its own; not built yet | [0006](docs/adr/0006-the-meeting-room-is-our-interface-on-livekits-client.md) |
 | How is it tested? | Screens with Vitest and MSW, the main path with Playwright against the real monolith, axe on every screen in both themes | [0007](docs/adr/0007-tests-follow-the-users-path-and-accessibility-is-a-check.md) |
 | How is the code checked? | TypeScript 7 and Oxlint with type-aware rules, no `any` and no comment that switches a check off | [0008](docs/adr/0008-typescript-7-checks-the-types-and-oxlint-checks-the-code.md) |
+| Who words a refused field? | We do for the common slips, checked before the request; the monolith for the rest, at the field it names | [0009](docs/adr/0009-a-refused-field-is-explained-in-our-words-and-in-the-monoliths-for-the-rest.md) |
 
 The words are in the [glossary](GLOSSARY.md).
 
 ## What is here now
 
-Signing in and out, the refresh of an expired session, and the choice of a theme. The page
-behind the sign-in has no content yet: workspaces and tasks come next.
+Registration, signing in and out, a new password through a letter, the refresh of an expired
+session, and the choice of a theme. The page behind the sign-in has no content yet: workspaces
+and tasks come next.
 
 ## Quick start
 
@@ -40,12 +42,9 @@ make dev
 ```
 
 The app is on <http://localhost:5173>, and Vite sends `/api` to the monolith; `MONOLITH_URL`
-names another address. There is no registration screen yet, so create a user with the API:
-
-```sh
-curl -X POST http://localhost/api/v1/auth/register -H 'Content-Type: application/json' \
-  -d '{"name":"Marta Müller","email":"marta@example.com","password":"plum-anchor-violet-74"}'
-```
+names another address. The letters it sends are in
+Mailpit, on <http://localhost:8025>; their links lead to `http://localhost`, so in development
+the path and the fragment are opened on the app's own address.
 
 ## Checks
 
@@ -53,6 +52,13 @@ curl -X POST http://localhost/api/v1/auth/register -H 'Content-Type: application
 make verify-fast   # types, lint, format, unit and screen tests
 make browser       # once: the browser of the end-to-end tests
 make verify        # everything CI runs; needs the monolith
+```
+
+The monolith allows ten registrations an hour from an address, and `make e2e` makes one each
+time. When it answers "Too many attempts", clear its counters, in the monolith's directory:
+
+```sh
+docker compose exec app php bin/console cache:pool:clear cache.rate_limiter
 ```
 
 After a change of the monolith's API, `make contracts` copies its OpenAPI file and generates
