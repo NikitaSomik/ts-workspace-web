@@ -33,7 +33,9 @@ test('a user creates a task, takes it and brings it to its end', async ({ page }
 
   await page.getByRole('link', { name: 'Close task' }).click();
   await expect(panel(page)).toBeHidden();
-  const avatar = await row.getByText('JW', { exact: true }).boundingBox();
+  const initials = row.getByText('JW', { exact: true });
+  await initials.scrollIntoViewIfNeeded();
+  const avatar = await initials.boundingBox();
   expect(avatar).not.toBeNull();
   await page.mouse.click((avatar?.x ?? 0) + 5, (avatar?.y ?? 0) + 5);
   await expect(page.getByRole('heading', { name: title })).toBeFocused();
