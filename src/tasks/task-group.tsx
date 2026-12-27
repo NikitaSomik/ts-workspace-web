@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../ui/button';
 import { moveFocus } from '../ui/focus';
 import { NotAnswering } from '../ui/not-answering';
-import { focusPageTitle } from '../ui/page-title';
 import type { Member } from '../workspaces/members';
 import { assigneeInWords } from './assignee';
 import { Due } from './due';
@@ -31,10 +30,9 @@ export function TaskGroup({ status, group, members }: TaskGroupProps) {
     if (!isAnsweredAgain) {
       return;
     }
-    if (heading.current === null) {
-      focusPageTitle();
-    } else {
-      moveFocus({ to: heading.current, from: null });
+    const next = heading.current ?? document.querySelector('h1');
+    if (next !== null) {
+      moveFocus({ to: next, from: null });
     }
   }, [isAnsweredAgain]);
 

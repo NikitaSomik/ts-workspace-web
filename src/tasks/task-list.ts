@@ -24,9 +24,16 @@ export const taskGroupQuery = (key: TaskGroupKey) =>
 
 export type TaskGroupContent = { tasks: Task[]; total: number };
 
-/** A task added between two requests moves the pages, and one task may come in both. */
+/**
+ * A task added or moved between two requests shifts the pages, and one task may come in both. It
+ * stands where the later page has it.
+ */
 function contentOf(pages: TaskPage[]): TaskGroupContent {
-  const tasks = new Map(pages.flatMap((page) => page.tasks).map((task) => [task.id, task]));
+  const tasks = new Map<string, Task>();
+  for (const task of pages.flatMap((page) => page.tasks)) {
+    tasks.delete(task.id);
+    tasks.set(task.id, task);
+  }
   return { tasks: [...tasks.values()], total: pages.at(-1)?.total ?? 0 };
 }
 

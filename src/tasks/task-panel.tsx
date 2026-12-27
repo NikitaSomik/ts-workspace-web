@@ -20,9 +20,10 @@ export function TaskPanel({ workspaceId, taskId }: TaskPanelProps) {
   const navigate = useNavigate();
   const panel = useRef<HTMLElement>(null);
 
-  // Until there is a title to focus, so that Escape closes a task that is still loading.
+  // A task that is still loading has no title to focus yet, and Escape closes it all the same.
   useEffect(() => {
-    panel.current?.focus({ preventScroll: true });
+    const title = panel.current?.querySelector('h2');
+    (title ?? panel.current)?.focus({ preventScroll: true });
   }, []);
 
   useEffect(() => {

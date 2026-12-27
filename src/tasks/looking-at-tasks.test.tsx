@@ -405,3 +405,42 @@ test('clearing the search in “My tasks” stays there', async () => {
   expect(await screen.findByText('Fix the login')).toBeVisible();
   expect(address()).toBe(`${tasksAddress}?assignee=me`);
 });
+
+test('a group that turns out empty leaves the focus where the user has gone', async () => {
+  const session = playMonolith('signed-in');
+  session.failingStatus = 'blocked';
+  session.tasks = [taskOf({ title: 'Fix the login' })];
+  const { user } = open(tasksAddress);
+  const again = await screen.findByRole('button', { name: 'Try again' }, { timeout: 5000 });
+  session.failingStatus = undefined;
+  const answer = Promise.withResolvers<void>();
+  session.tasksHeldUntil = answer.promise;
+  await user.click(again);
+
+  await user.click(screen.getByRole('searchbox'));
+  answer.resolve();
+
+  await waitFor(() => {
+    expect(screen.queryByRole('region', { name: 'Blocked' })).not.toBeInTheDocument();
+  });
+  expect(screen.getByRole('searchbox')).toHaveFocus();
+}, 10_000);
+
+test('a task moved to a later page while the list is open stands where it is due now', async () => {
+  const session = playMonolith('signed-in');
+  const moved = taskOf({ title: 'Moved', dueDate: '2027-01-01' });
+  const others = Array.from({ length: 25 }, (_, index) =>
+    taskOf({ title: `Task ${index}`, dueDate: `2027-02-${String(index + 1).padStart(2, '0')}` }),
+  );
+  session.tasks = [moved, ...others];
+  const { user } = open(tasksAddress);
+  const todo = await group('To do');
+  expect(titlesIn(todo)[0]).toBe('Moved');
+  moved.attributes.due_date = '2027-03-01';
+
+  await user.click(within(todo).getByRole('button', { name: 'Show more' }));
+
+  await waitFor(() => {
+    expect(titlesIn(todo).at(-1)).toBe('Moved');
+  });
+});

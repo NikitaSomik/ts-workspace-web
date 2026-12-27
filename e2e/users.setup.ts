@@ -24,21 +24,22 @@ test('Marta Müller has a second workspace with tasks', async ({ page }) => {
   await signInToApi(request, marta);
   await page.goto('/');
   await expect(studio.or(tasksPage)).toBeVisible();
-  if (await studio.isVisible()) {
-    return;
+  if (await tasksPage.isVisible()) {
+    await accepted(request.post('/api/v1/workspaces', { data: { name: 'Harbor Studio' } }));
+    await page.goto('/');
   }
 
-  await accepted(request.post('/api/v1/workspaces', { data: { name: 'Harbor Studio' } }));
-  await page.goto('/');
   await studio.click();
   await expect(tasksPage).toBeVisible();
+  await expect(page.getByText('Loading…')).toBeHidden();
   const tasks = `/api/v1${new URL(page.url()).pathname}`;
-  await accepted(request.post(tasks, { data: { title: 'Fix the login' } }));
-  await accepted(
-    request.post(tasks, {
-      data: { title: 'Order a camera', description: 'For the product photos.' },
-    }),
-  );
+  const ensure = async (task: { title: string; description?: string }) => {
+    if (await page.getByRole('link', { name: task.title }).isHidden()) {
+      await accepted(request.post(tasks, { data: task }));
+    }
+  };
+  await ensure({ title: 'Fix the login' });
+  await ensure({ title: 'Order a camera', description: 'For the product photos.' });
 });
 
 async function accepted(sending: Promise<APIResponse>) {

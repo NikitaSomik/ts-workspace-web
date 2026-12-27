@@ -222,3 +222,21 @@ test('another filter closes the open task and keeps the focus', async () => {
   expect(screen.queryByRole('region', { name: 'Task' })).not.toBeInTheDocument();
   expect(assignee).toHaveFocus();
 });
+
+test('a task opened again takes the focus to its title', async () => {
+  const session = playMonolith('signed-in');
+  session.tasks = [taskOf({ title: 'Fix the login' })];
+  const { user } = open(tasksAddress);
+  await user.click(await screen.findByRole('link', { name: 'Fix the login' }));
+  await screen.findByRole('heading', { name: 'Fix the login' });
+  await user.keyboard('{Escape}');
+  await waitFor(() => {
+    expect(screen.getByRole('link', { name: 'Fix the login' })).toHaveFocus();
+  });
+
+  await user.keyboard('{Enter}');
+
+  await waitFor(() => {
+    expect(screen.getByRole('heading', { name: 'Fix the login' })).toHaveFocus();
+  });
+});
