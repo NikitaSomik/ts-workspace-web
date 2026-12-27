@@ -47,6 +47,7 @@ test('keeps the page when the server is down, and tries again on request', async
   expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent(
     'Workspace isn’t answering.',
   );
+  expect(document.title).toBe('This page didn’t open · Workspace');
   session.profile = 'served';
   await user.click(screen.getByRole('button', { name: 'Try again' }));
 

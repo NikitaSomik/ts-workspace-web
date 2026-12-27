@@ -1,8 +1,8 @@
 # 0003. TanStack Query holds what the server said, the URL holds what the user looks at
 
 - Status: accepted
-- Date: YYYY-MM-DD
-- Implemented in: —
+- Date: 2026-12-27
+- Implemented in: [#1](https://github.com/NikitaSomik/ts-workspace-web/pull/1)
 
 ## Context
 

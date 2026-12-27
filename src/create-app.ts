@@ -2,7 +2,7 @@ import { QueryCache, QueryClient } from '@tanstack/react-query';
 import { createBrowserHistory, createRouter, type RouterHistory } from '@tanstack/react-router';
 import { SignedOutError } from './api/errors';
 import { profileQuery } from './auth/profile';
-import { onSignOutElsewhere } from './auth/sign-out-channel';
+import { openSignOutChannel } from './auth/sign-out-channel';
 import { routeTree } from './routeTree.gen';
 
 const RETRIES = 2;
@@ -29,24 +29,32 @@ export function createApp({ history = createBrowserHistory() }: { history?: Rout
     },
   });
 
+  const signOutChannel = openSignOutChannel(() => {
+    void endSession({});
+  });
+
   const router = createRouter({
     routeTree,
     history,
-    context: { queryClient },
+    context: { queryClient, signOutChannel },
     defaultPreload: 'intent',
+    // How old an answer may be is decided by the query, not by the router's own cache.
+    defaultPreloadStaleTime: 0,
     scrollRestoration: true,
   });
 
   async function endSession(search: { redirect?: string }) {
-    await router.navigate({ to: '/sign-in', search });
+    // The matches of where the tab is going: a page still opening is not in `router.state` yet.
+    const needsSession = router
+      .matchRoutes(router.latestLocation)
+      .some((match) => match.routeId === '/_signed-in');
+    if (needsSession) {
+      await router.navigate({ to: '/sign-in', search });
+    }
     queryClient.clear();
   }
 
-  const stop = onSignOutElsewhere(() => {
-    void endSession({});
-  });
-
-  return { queryClient, router, stop };
+  return { queryClient, router, stop: signOutChannel.close };
 }
 
 declare module '@tanstack/react-router' {

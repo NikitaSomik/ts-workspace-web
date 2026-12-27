@@ -4,7 +4,6 @@ import { SignedOutError } from '../api/errors';
 import { profileQuery } from '../auth/profile';
 import { ProfileMenu } from '../auth/profile-menu';
 import { signOut } from '../auth/session';
-import { announceSignOut } from '../auth/sign-out-channel';
 import { Loading } from '../ui/loading';
 import { Message } from '../ui/message';
 import styles from './_signed-in.module.css';
@@ -26,12 +25,13 @@ export const Route = createFileRoute('/_signed-in')({
 
 function SignedIn() {
   const { data: user } = useSuspenseQuery(profileQuery);
+  const { signOutChannel } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const leaving = useMutation({
     mutationFn: signOut,
     onSuccess: async () => {
-      announceSignOut();
+      signOutChannel.announce();
       await navigate({ to: '/sign-in' });
       queryClient.clear();
     },

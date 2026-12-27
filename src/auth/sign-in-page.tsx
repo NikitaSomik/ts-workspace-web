@@ -1,22 +1,33 @@
 import { useMutation } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
 import { Button } from '../ui/button';
-import { Message } from '../ui/message';
+import { Notice } from '../ui/message';
 import { TextField } from '../ui/text-field';
+import { AccessForm, AccessPage } from './access-page';
 import { signIn, type SignInOutcome } from './session';
-import styles from './sign-in-page.module.css';
+import { UNAVAILABLE, whyNotEmail } from './words';
 
-const FULL_ADDRESS = /^\S+@\S+\.\S+$/;
+export const SIGN_IN_NOTICES = ['registered', 'password-changed'] as const;
+export type SignInNotice = (typeof SIGN_IN_NOTICES)[number];
 
-type FieldErrors = { email: string | undefined; password: string | undefined };
-const NO_ERRORS: FieldErrors = { email: undefined, password: undefined };
+const NOTICE_WORDS: Record<SignInNotice, string> = {
+  registered: 'Your account is ready. Sign in.',
+  'password-changed': 'Your password is changed. Sign in with the new one.',
+};
 
-export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
+type SignInPageProps = {
+  notice: SignInNotice | undefined;
+  wayBack: string | undefined;
+  onSignedIn: () => void;
+};
+
+type Errors = { email?: string | undefined; password?: string | undefined };
+
+export function SignInPage({ notice, wayBack, onSignedIn }: SignInPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState(NO_ERRORS);
-  const emailInput = useRef<HTMLInputElement>(null);
-  const passwordInput = useRef<HTMLInputElement>(null);
+  const [errors, setErrors] = useState<Errors>({});
 
   const attempt = useMutation({
     mutationFn: signIn,
@@ -29,36 +40,23 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
   const refusal = attempt.isError ? UNAVAILABLE : attempt.data && refusalOf(attempt.data);
 
   function submit() {
-    const found: FieldErrors = {
-      email: FULL_ADDRESS.test(email) ? undefined : 'Enter a full address, like name@company.com.',
+    const found: Errors = {
+      email: whyNotEmail(email),
       password: password === '' ? 'Enter your password.' : undefined,
     };
     setErrors(found);
-    if (found.email !== undefined) {
-      emailInput.current?.focus();
-    } else if (found.password !== undefined) {
-      passwordInput.current?.focus();
-    } else {
+    if (found.email === undefined && found.password === undefined) {
       attempt.mutate({ email, password });
     }
   }
 
   return (
-    <main className={styles['page']}>
-      <div className={styles['brand']}>Workspace</div>
-      <form
-        className={styles['form']}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        <h1>Sign in</h1>
-        {refusal !== undefined && <Message>{refusal}</Message>}
+    <AccessPage title="Sign in">
+      {notice !== undefined && <Notice>{NOTICE_WORDS[notice]}</Notice>}
+      <AccessForm errors={errors} refusal={refusal} onSubmit={submit}>
         <TextField
-          ref={emailInput}
           label="Email"
+          name="email"
           type="email"
           autoComplete="email"
           value={email}
@@ -66,8 +64,8 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
           error={errors.email}
         />
         <TextField
-          ref={passwordInput}
           label="Password"
+          name="password"
           type="password"
           autoComplete="current-password"
           value={password}
@@ -77,12 +75,21 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
         <Button type="submit" variant="primary" disabled={attempt.isPending}>
           Sign in
         </Button>
-      </form>
-    </main>
+      </AccessForm>
+      <p>
+        <Link to="/forgot-password" search={{ redirect: wayBack }}>
+          Forgot your password?
+        </Link>
+      </p>
+      <p>
+        New here?{' '}
+        <Link to="/register" search={{ redirect: wayBack }}>
+          Create an account
+        </Link>
+      </p>
+    </AccessPage>
   );
 }
-
-const UNAVAILABLE = 'Workspace isn’t answering. Try again.';
 
 function refusalOf(outcome: SignInOutcome): string | undefined {
   switch (outcome) {

@@ -1,8 +1,8 @@
 # 0007. Tests follow the user's path, and accessibility is a check in CI
 
 - Status: accepted
-- Date: YYYY-MM-DD
-- Implemented in: —
+- Date: 2026-12-27
+- Implemented in: [#1](https://github.com/NikitaSomik/ts-workspace-web/pull/1)
 
 ## Context
 
@@ -18,6 +18,8 @@ product is broken.
   was copied from. It starts with signing in and out, and grows with the screens: register,
   invite, create a task, move it.
 - axe runs on every screen in both themes, and any finding fails the build.
+- Each page names its tab and moves the focus to its heading, and fits a screen 320 pixels
+  wide. axe checks none of this, so tests of our own do.
 - `make verify` runs everything CI runs, as in the other repositories.
 
 ## Alternatives considered

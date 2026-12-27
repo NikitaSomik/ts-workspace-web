@@ -1,8 +1,8 @@
 # 0005. An expired session is refreshed once, and the request is repeated
 
 - Status: accepted
-- Date: YYYY-MM-DD
-- Implemented in: —
+- Date: 2026-12-27
+- Implemented in: [#1](https://github.com/NikitaSomik/ts-workspace-web/pull/1)
 
 ## Context
 

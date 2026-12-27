@@ -28,6 +28,11 @@
   font: var(--text-small);
 }
 
+.hint {
+  color: var(--ink-muted);
+  font: var(--text-small);
+}
+
 /* Safari on iOS zooms the page into an input whose text is smaller than 16px. */
 @media (pointer: coarse) {
   .field input {

@@ -8,9 +8,11 @@ export function parseWayBack(address: unknown): string | undefined {
   }
   const url = new URL(address, window.location.origin);
   const isOurs = url.origin === window.location.origin;
-  const isSignIn = /^\/sign-in\/*$/i.test(url.pathname);
+  const needsNoSession = /^\/(sign-in|register|forgot-password|reset-password)\/*$/i.test(
+    url.pathname,
+  );
   // "/a/..//evil.example" is ours, but its path alone would lead to another site.
-  if (!isOurs || url.pathname.startsWith('//') || isSignIn) {
+  if (!isOurs || url.pathname.startsWith('//') || needsNoSession) {
     return undefined;
   }
   return url.pathname + url.search + url.hash;

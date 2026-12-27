@@ -49,3 +49,38 @@ test('keeps the user signed in when the server refuses, and says so', async () =
   );
   expect(await homePage()).toBeVisible();
 });
+
+test('leaves another tab on a page that needs no session', async () => {
+  playMonolith('signed-in');
+  const here = open('/');
+  await homePage();
+  const elsewhere = openTab('/register');
+  await elsewhere.router.load();
+  const behindSignIn = openTab('/');
+  await behindSignIn.router.load();
+
+  await chooseSignOut(here.user);
+
+  await waitFor(() => {
+    expect(behindSignIn.address()).toBe('/sign-in');
+  });
+  expect(elsewhere.address()).toBe('/register');
+});
+
+test('leads another tab to sign-in while its page is still opening', async () => {
+  const session = playMonolith('signed-in');
+  const here = open('/');
+  await homePage();
+  session.profileHeldUntil = new Promise(() => undefined);
+  const elsewhere = openTab('/?from=email');
+  void elsewhere.router.load();
+  await waitFor(() => {
+    expect(session.received.filter((request) => request === 'profile')).toHaveLength(2);
+  });
+
+  await chooseSignOut(here.user);
+
+  await waitFor(() => {
+    expect(elsewhere.address()).toBe('/sign-in');
+  });
+});
