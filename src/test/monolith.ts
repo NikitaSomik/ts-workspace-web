@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { components } from '../api/generated/monolith';
+import { PlayedWorkspaces, workspaceHandlers } from './played-workspaces';
 
 type Profile = components['schemas']['UserResponseSchema'];
 type Unauthorized =
@@ -69,7 +70,7 @@ const marta = profileOf('7', 'Marta Müller', 'marta@example.com');
 export const jonas = profileOf('8', 'Jonas Weiß', 'jonas@example.com');
 
 /** One session of the monolith: what its cookies would allow, and the requests it received. */
-class MonolithSession {
+class MonolithSession extends PlayedWorkspaces {
   access: 'valid' | 'expired';
   refresh: 'valid' | 'expired' | 'unavailable' | 'unreachable';
   /** Whose session it is. */
@@ -94,9 +95,13 @@ class MonolithSession {
   readonly passwordResetBodies: unknown[] = [];
 
   constructor(state: 'signed-in' | 'signed-out') {
+    super();
     this.access = state === 'signed-in' ? 'valid' : 'expired';
     this.refresh = state === 'signed-in' ? 'valid' : 'expired';
     monolith.use(
+      ...workspaceHandlers(this, api, () =>
+        this.access === 'expired' ? HttpResponse.json(unauthorized, { status: 401 }) : undefined,
+      ),
       http.get(api('/profile'), async () => {
         this.received.push('profile');
         const { user } = this;

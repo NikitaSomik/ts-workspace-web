@@ -1,0 +1,10 @@
+/**
+ * Moves the focus to what an answer has brought, unless the user has gone on to something else
+ * while waiting: only from the place given, or when what was focused is no longer there.
+ */
+export function moveFocus({ to, from }: { to: HTMLElement; from: Element | null }) {
+  const focused = document.activeElement;
+  if (focused === null || focused === document.body || from?.contains(focused) === true) {
+    to.focus({ preventScroll: true });
+  }
+}

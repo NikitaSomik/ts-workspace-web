@@ -1,0 +1,12 @@
+.head {
+  padding: var(--space-4) var(--space-5);
+}
+
+.head h1 {
+  font: var(--text-page);
+}
+
+.cancelled {
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--line);
+}

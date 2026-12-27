@@ -1,0 +1,33 @@
+.field {
+  position: relative;
+}
+
+.field select {
+  width: 100%;
+  height: var(--control);
+  padding: 0 var(--space-8) 0 var(--space-3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-sm);
+  appearance: none;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--text-small);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.field svg {
+  position: absolute;
+  top: calc(50% - 8px);
+  right: var(--space-3);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+/* Safari on iOS zooms the page into a field whose text is smaller than 16px. */
+@media (pointer: coarse) {
+  .field select {
+    height: var(--control-touch);
+    font: var(--text-transcript);
+  }
+}

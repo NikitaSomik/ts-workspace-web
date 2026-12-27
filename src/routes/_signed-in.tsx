@@ -1,11 +1,21 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute, Outlet, redirect, useNavigate } from '@tanstack/react-router';
+import {
+  createFileRoute,
+  Outlet,
+  redirect,
+  useNavigate,
+  useParams,
+  useSearch,
+} from '@tanstack/react-router';
 import { SignedOutError } from '../api/errors';
 import { profileQuery, type User } from '../auth/profile';
 import { ProfileMenu } from '../auth/profile-menu';
 import { signOut } from '../auth/session';
 import { Loading } from '../ui/loading';
 import { Message } from '../ui/message';
+import { WorkspaceMenu } from '../workspaces/workspace-menu';
+import { WorkspaceNav } from '../workspaces/workspace-nav';
+import { workspacesQuery } from '../workspaces/workspaces';
 import styles from './_signed-in.module.css';
 
 export const Route = createFileRoute('/_signed-in')({
@@ -19,6 +29,7 @@ export const Route = createFileRoute('/_signed-in')({
       throw error;
     }
   },
+  loader: ({ context }) => context.queryClient.ensureQueryData(workspacesQuery),
   pendingComponent: Loading,
   component: SignedIn,
 });
@@ -33,6 +44,10 @@ function Workplace({ user }: { user: User }) {
   const { sessionChannel } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { data: workspaces } = useSuspenseQuery(workspacesQuery);
+  const { workspaceId } = useParams({ strict: false });
+  const { assignee } = useSearch({ strict: false });
+  const workspace = workspaces.find(({ id }) => id === workspaceId);
   const leaving = useMutation({
     mutationFn: signOut,
     onSuccess: async () => {
@@ -45,7 +60,14 @@ function Workplace({ user }: { user: User }) {
   return (
     <div className={styles['app']}>
       <header className={styles['side']}>
-        <div className={styles['brand']}>Workspace</div>
+        {workspace === undefined ? (
+          <div className={styles['brand']}>Workspace</div>
+        ) : (
+          <div className={styles['place']}>
+            <WorkspaceMenu current={workspace} workspaces={workspaces} />
+            <WorkspaceNav workspaceId={workspace.id} showsOwnTasks={assignee === 'me'} />
+          </div>
+        )}
         <ProfileMenu
           user={user}
           onSignOut={() => {

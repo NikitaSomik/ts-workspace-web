@@ -22,14 +22,16 @@ with the alternatives that lost and what the choice costs.
 | How is it tested? | Screens with Vitest and MSW, the main path with Playwright against the real monolith, axe on every screen in both themes | [0007](docs/adr/0007-tests-follow-the-users-path-and-accessibility-is-a-check.md) |
 | How is the code checked? | TypeScript 7 and Oxlint with type-aware rules, no `any` and no comment that switches a check off | [0008](docs/adr/0008-typescript-7-checks-the-types-and-oxlint-checks-the-code.md) |
 | Who words a refused field? | We do for the common slips, checked before the request; the monolith for the rest, at the field it names | [0009](docs/adr/0009-a-refused-field-is-explained-in-our-words-and-in-the-monoliths-for-the-rest.md) |
+| What opens first? | The tasks of the only workspace, or the list of workspaces when there are several | [0010](docs/adr/0010-the-first-page-opens-the-only-workspace-or-lists-them.md) |
 
 The words are in the [glossary](GLOSSARY.md).
 
 ## What is here now
 
 Registration, signing in and out, a new password through a letter, the refresh of an expired
-session, and the choice of a theme. The page behind the sign-in has no content yet: workspaces
-and tasks come next.
+session, and the choice of a theme. Workspaces with a menu between them, and their tasks to read:
+the list by status, a search, a filter by assignee and an open task. Creating and changing tasks
+comes next.
 
 ## Quick start
 

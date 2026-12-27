@@ -23,14 +23,14 @@ test('a user registers, forgets the password and sets a new one from the letter'
   const email = `e2e-${randomUUID()}@example.com`;
   const newPassword = 'maple-lantern-orbit-58';
 
-  await page.goto('/?from=friend');
+  await page.goto('/');
   await page.getByRole('link', { name: 'Create an account' }).click();
   await page.getByLabel('Name').fill(marta.name);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(marta.password);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { name: 'Workspaces' })).toBeVisible();
-  await expect(page).toHaveURL('/?from=friend');
+  await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible();
+  await expect(page).toHaveURL(/\/workspaces\/[\w-]+\/tasks$/);
 
   await page.getByRole('button', { name: marta.name }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
@@ -49,7 +49,7 @@ test('a user registers, forgets the password and sets a new one from the letter'
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(newPassword);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Workspaces' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible();
 
   await page.goto(link);
   await page.getByLabel('New password').fill(newPassword);

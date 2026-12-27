@@ -20,6 +20,10 @@ at: the workspace, the filter, the open task. People share links to exactly that
   regains focus.
 - Each status group of the task list is its own request with `filter[status]`. Its total is
   the number in the heading, and cancelled tasks are asked for one row until opened.
+  *Extended on 2026-12-27, in #7:* what is due soonest stands first and what has no date last;
+  completed and cancelled tasks go from the newest. "Show more" asks for 20 more. How many were
+  shown is not in the URL: a sent link opens at the first 20.
+  Another filter closes the open task, so a task never stands beside a list it is not in.
 - Polling only where something is awaited: a transcript in the queue, a plan after Checkout.
   It slows down and then stops with a message.
 

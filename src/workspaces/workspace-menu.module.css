@@ -1,0 +1,59 @@
+.switch {
+  min-width: 0;
+}
+
+.only,
+.trigger {
+  height: var(--control-touch);
+  padding: 0 var(--space-2);
+  color: var(--ink);
+  font: var(--text-body-strong);
+}
+
+.only {
+  overflow: hidden;
+  line-height: var(--control-touch);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trigger:hover,
+.trigger[data-popup-open] {
+  background: var(--surface-pressed);
+}
+
+.trigger svg,
+.popup svg {
+  flex: none;
+}
+
+.popup {
+  max-width: min(320px, 90vw);
+  max-height: var(--available-height);
+  overflow-y: auto;
+}
+
+.popup a {
+  gap: var(--space-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

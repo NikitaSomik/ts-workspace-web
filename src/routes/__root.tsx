@@ -1,8 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext, Link, Outlet, useRouter } from '@tanstack/react-router';
 import type { SessionChannel } from '../auth/session-channel';
-import { Button } from '../ui/button';
-import { Message } from '../ui/message';
+import { NotAnswering } from '../ui/not-answering';
 import { WholePageState } from '../ui/page-state';
 import { PageTitle } from '../ui/page-title';
 
@@ -21,16 +20,11 @@ function Failure() {
   return (
     <WholePageState>
       <PageTitle>This page didn’t open</PageTitle>
-      <Message>
-        <span>Workspace isn’t answering.</span>
-        <Button
-          onClick={() => {
-            void router.invalidate();
-          }}
-        >
-          Try again
-        </Button>
-      </Message>
+      <NotAnswering
+        onRetry={() => {
+          void router.invalidate();
+        }}
+      />
     </WholePageState>
   );
 }

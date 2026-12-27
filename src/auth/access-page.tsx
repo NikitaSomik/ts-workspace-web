@@ -9,7 +9,7 @@ export function AccessPage({ title, children }: { title: string; children: React
     <main className={styles['page']}>
       <div className={styles['brand']}>Workspace</div>
       <div className={styles['content']}>
-        <PageTitle>{title}</PageTitle>
+        <PageTitle key={title}>{title}</PageTitle>
         {children}
       </div>
     </main>

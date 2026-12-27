@@ -37,6 +37,14 @@ _Avoid_: next, return URL
 What the user chose: light, dark, or the same as the device.
 _Avoid_: mode, colour scheme
 
+**Group (of tasks)**:
+The tasks of one status in the list, with a heading and the count of all of them.
+_Avoid_: section, column
+
+**Panel**:
+What opens beside a page without leaving it, such as an open task. It has its own address.
+_Avoid_: drawer, modal, sidebar
+
 **Token (design)**:
 A named colour, distance or text style from the design system, a CSS variable in
 `src/styles/tokens.css`.
