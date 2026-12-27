@@ -13,12 +13,14 @@ export const Route = createFileRoute('/register')({
 function Register() {
   const { redirect } = Route.useSearch();
   const router = useRouter();
+  const { sessionChannel } = Route.useRouteContext();
   const queryClient = useQueryClient();
 
   return (
     <RegisterPage
       wayBack={redirect}
       onSignedIn={() => {
+        sessionChannel.announce('signed-in');
         queryClient.clear();
         router.history.replace(redirect ?? '/');
       }}

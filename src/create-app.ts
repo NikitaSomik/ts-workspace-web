@@ -1,15 +1,22 @@
-import { QueryCache, QueryClient } from '@tanstack/react-query';
+import { hashKey, QueryCache, QueryClient } from '@tanstack/react-query';
 import { createBrowserHistory, createRouter, type RouterHistory } from '@tanstack/react-router';
 import { SignedOutError } from './api/errors';
 import { profileQuery } from './auth/profile';
-import { openSignOutChannel } from './auth/sign-out-channel';
+import { openSessionChannel } from './auth/session-channel';
 import { routeTree } from './routeTree.gen';
 
 const RETRIES = 2;
 
 export function createApp({ history = createBrowserHistory() }: { history?: RouterHistory } = {}) {
+  let lastUserId: string | undefined;
+
   const queryClient = new QueryClient({
     queryCache: new QueryCache({
+      onSuccess: (_, query) => {
+        if (query.queryHash === hashKey(profileQuery.queryKey)) {
+          forgetPreviousUser();
+        }
+      },
       onError: (error) => {
         // Without a profile nobody was signed in yet, and the route's guard leads to sign-in.
         const wasSignedIn = queryClient.getQueryData(profileQuery.queryKey) !== undefined;
@@ -29,14 +36,40 @@ export function createApp({ history = createBrowserHistory() }: { history?: Rout
     },
   });
 
-  const signOutChannel = openSignOutChannel(() => {
-    void endSession({});
+  /** The tabs share one session, so another user may have signed in elsewhere. */
+  function forgetPreviousUser() {
+    const userId = queryClient.getQueryData(profileQuery.queryKey)?.id;
+    if (lastUserId !== undefined && lastUserId !== userId) {
+      void queryClient.resetQueries({
+        predicate: (query) => query.queryHash !== hashKey(profileQuery.queryKey),
+      });
+    }
+    lastUserId = userId;
+  }
+
+  async function askWhoIsSignedIn() {
+    // A first answer still on its way may be the previous user's, and asking again would only
+    // join that request.
+    await queryClient
+      .getQueryCache()
+      .find({ queryKey: profileQuery.queryKey })
+      ?.promise?.catch(() => undefined);
+    await queryClient.invalidateQueries({ queryKey: profileQuery.queryKey });
+  }
+
+  const sessionChannel = openSessionChannel({
+    'signed-out': () => {
+      void endSession({});
+    },
+    'signed-in': () => {
+      void askWhoIsSignedIn();
+    },
   });
 
   const router = createRouter({
     routeTree,
     history,
-    context: { queryClient, signOutChannel },
+    context: { queryClient, sessionChannel },
     defaultPreload: 'intent',
     // How old an answer may be is decided by the query, not by the router's own cache.
     defaultPreloadStaleTime: 0,
@@ -54,7 +87,7 @@ export function createApp({ history = createBrowserHistory() }: { history?: Rout
     queryClient.clear();
   }
 
-  return { queryClient, router, stop: signOutChannel.close };
+  return { queryClient, router, stop: sessionChannel.close };
 }
 
 declare module '@tanstack/react-router' {

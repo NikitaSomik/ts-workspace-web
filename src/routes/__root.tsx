@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext, Link, Outlet, useRouter } from '@tanstack/react-router';
-import type { SignOutChannel } from '../auth/sign-out-channel';
+import type { SessionChannel } from '../auth/session-channel';
 import { Button } from '../ui/button';
 import { Message } from '../ui/message';
 import { WholePageState } from '../ui/page-state';
@@ -8,7 +8,7 @@ import { PageTitle } from '../ui/page-title';
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
-  signOutChannel: SignOutChannel;
+  sessionChannel: SessionChannel;
 }>()({
   component: Outlet,
   errorComponent: Failure,
