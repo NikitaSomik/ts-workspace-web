@@ -22,6 +22,9 @@ rotates on every use, and one used again within 30 seconds is still served
 - Whether someone is signed in is learnt from `GET /api/v1/profile`. Nothing about the
   session is kept in browser storage.
 - Signing out clears the query cache and tells the other tabs.
+- *Extended on 2026-12-27, in #6:* signing in and registering tell them too, and they ask for the
+  profile again. A tab whose profile turns out to be another user's forgets every other answer
+  and whatever was typed. It learns so on focus as well, when the message was lost.
 
 ## Alternatives considered
 

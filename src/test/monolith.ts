@@ -56,23 +56,24 @@ function commonRefusal(answer: string) {
   }
 }
 
-const marta: Profile = {
+const profileOf = (id: string, name: string, email: string): Profile => ({
   jsonapi: { version: '1.1' },
   data: {
     type: 'users',
-    id: '7',
-    attributes: {
-      name: 'Marta Müller',
-      email: 'marta@example.com',
-      created_at: '2026-12-01T09:00:00+00:00',
-    },
+    id,
+    attributes: { name, email, created_at: '2026-12-01T09:00:00+00:00' },
   },
-};
+});
+
+const marta = profileOf('7', 'Marta Müller', 'marta@example.com');
+export const jonas = profileOf('8', 'Jonas Weiß', 'jonas@example.com');
 
 /** One session of the monolith: what its cookies would allow, and the requests it received. */
 class MonolithSession {
   access: 'valid' | 'expired';
   refresh: 'valid' | 'expired' | 'unavailable' | 'unreachable';
+  /** Whose session it is. */
+  user = marta;
   signIn: 'accepted' | 'wrong-credentials' | 'throttled' | 'unavailable' | 'unreachable' =
     'accepted';
   /** Sign-in is answered once this is settled. */
@@ -98,6 +99,7 @@ class MonolithSession {
     monolith.use(
       http.get(api('/profile'), async () => {
         this.received.push('profile');
+        const { user } = this;
         await this.profileHeldUntil;
         if (this.access === 'expired') {
           return HttpResponse.json(unauthorized, { status: 401 });
@@ -105,7 +107,7 @@ class MonolithSession {
         if (this.profile === 'unavailable') {
           return new HttpResponse('<html>502 Bad Gateway</html>', { status: 502 });
         }
-        return HttpResponse.json(marta);
+        return HttpResponse.json(user);
       }),
       http.post(api('/auth/refresh'), () => {
         this.received.push('refresh');
@@ -160,7 +162,7 @@ class MonolithSession {
         if (this.registration === 'leaked-password') {
           return HttpResponse.json(leakedPassword, { status: 422 });
         }
-        return commonRefusal(this.registration) ?? HttpResponse.json(marta, { status: 201 });
+        return commonRefusal(this.registration) ?? HttpResponse.json(this.user, { status: 201 });
       }),
       http.post(api('/auth/password-reset-links'), async ({ request }) => {
         this.resetLinkBodies.push(await request.json());

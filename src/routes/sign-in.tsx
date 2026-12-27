@@ -17,6 +17,7 @@ export const Route = createFileRoute('/sign-in')({
 function SignIn() {
   const { redirect, notice } = Route.useSearch();
   const router = useRouter();
+  const { sessionChannel } = Route.useRouteContext();
   const queryClient = useQueryClient();
 
   return (
@@ -24,6 +25,7 @@ function SignIn() {
       notice={notice}
       wayBack={redirect}
       onSignedIn={() => {
+        sessionChannel.announce('signed-in');
         queryClient.clear();
         router.history.replace(redirect ?? '/');
       }}

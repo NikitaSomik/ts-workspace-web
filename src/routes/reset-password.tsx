@@ -6,7 +6,7 @@ export const Route = createFileRoute('/reset-password')({ component: ResetPasswo
 
 function ResetPassword() {
   const token = useLocation({ select: (location) => location.hash });
-  const { signOutChannel } = Route.useRouteContext();
+  const { sessionChannel } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -17,7 +17,7 @@ function ResetPassword() {
       key={token}
       token={token}
       onChanged={() => {
-        signOutChannel.announce();
+        sessionChannel.announce('signed-out');
         queryClient.clear();
         void navigate({ to: '/sign-in', search: { notice: 'password-changed' }, replace: true });
       }}
