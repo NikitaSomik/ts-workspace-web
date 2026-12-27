@@ -81,11 +81,35 @@ jobs:
           ref: ${{ steps.monolith.outputs.commit }}
           path: monolith
 
+      # Compiling PHP's extensions takes minutes, and the image changes only with its Dockerfile.
+      - name: Cache the monolith's image
+        id: image
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/monolith-image.tar.zst
+          key: ${{ runner.os }}-monolith-image-${{ hashFiles('monolith/docker/php/Dockerfile') }}
+
       # The app runs as the owner of the checkout, or it could not write vendor/ there.
+      - name: Build the monolith's image
+        if: steps.image.outputs.cache-hit != 'true'
+        working-directory: monolith
+        shell: bash
+        run: |
+          env UID="$(id -u)" GID="$(id -g)" docker compose build app
+          docker save workspace-app | zstd -T0 -o "$RUNNER_TEMP/monolith-image.tar.zst"
+
+      # The workers run the app's image under names of their own.
+      - name: Load the monolith's image
+        shell: bash
+        run: |
+          zstd -dc "$RUNNER_TEMP/monolith-image.tar.zst" | docker load
+          for worker in worker worker-outbox worker-stripe-events; do
+              docker tag workspace-app "workspace-$worker"
+          done
+
       - name: Start the monolith
         working-directory: monolith
         run: |
-          env UID="$(id -u)" GID="$(id -g)" make build
           docker compose run --rm --no-deps app composer install --no-interaction --prefer-dist
           make up
           docker compose exec -T app php bin/console lexik:jwt:generate-keypair --skip-if-exists
