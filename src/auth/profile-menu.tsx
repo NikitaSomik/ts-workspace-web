@@ -1,6 +1,8 @@
 import { Menu } from '@base-ui/react/menu';
 import { useState } from 'react';
 import { chooseTheme, parseTheme, readTheme, THEMES, type Theme } from '../theme/theme';
+import { CheckIcon } from '../ui/icons';
+import menu from '../ui/menu.module.css';
 import type { User } from './profile';
 import styles from './profile-menu.module.css';
 
@@ -31,21 +33,21 @@ export function ProfileMenu({ user, onSignOut }: { user: User; onSignOut: () => 
           <span className={styles['name']}>{user.name}</span>
         </Menu.Trigger>
         <Menu.Portal container={container}>
-          <Menu.Positioner side="top" align="start" sideOffset={8} className={styles['positioner']}>
-            <Menu.Popup className={styles['popup']}>
+          <Menu.Positioner side="top" align="start" sideOffset={8} className={menu['positioner']}>
+            <Menu.Popup className={menu['popup']}>
               <Menu.RadioGroup value={theme} onValueChange={change}>
-                <Menu.GroupLabel className={styles['caption']}>Theme</Menu.GroupLabel>
+                <Menu.GroupLabel className={menu['caption']}>Theme</Menu.GroupLabel>
                 {THEMES.map((name) => (
-                  <Menu.RadioItem key={name} value={name} className={styles['item']}>
+                  <Menu.RadioItem key={name} value={name} className={menu['item']}>
                     <span>{THEME_NAMES[name]}</span>
-                    <Menu.RadioItemIndicator className={styles['check']}>
+                    <Menu.RadioItemIndicator className={menu['check']}>
                       <CheckIcon />
                     </Menu.RadioItemIndicator>
                   </Menu.RadioItem>
                 ))}
               </Menu.RadioGroup>
-              <Menu.Separator className={styles['separator']} />
-              <Menu.Item className={styles['item']} onClick={onSignOut}>
+              <Menu.Separator className={menu['separator']} />
+              <Menu.Item className={menu['item']} onClick={onSignOut}>
                 Sign out
               </Menu.Item>
             </Menu.Popup>
@@ -63,18 +65,4 @@ function initials(name: string): string {
     .map((word) => Array.from(word ?? '').at(0) ?? '')
     .join('')
     .toUpperCase();
-}
-
-function CheckIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path
-        d="M3.5 8.5l3 3 6-7"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }

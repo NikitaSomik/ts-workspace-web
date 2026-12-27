@@ -1,0 +1,52 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-5) var(--space-4);
+}
+
+.search {
+  flex: 0 1 360px;
+  min-width: 0;
+}
+
+.search form {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--text-small);
+}
+
+.search input::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+.assignee {
+  width: 180px;
+}
+
+@media (width < 768px) {
+  .search,
+  .assignee {
+    flex: 1 1 100%;
+  }
+}
+
+/* Safari on iOS zooms the page into an input whose text is smaller than 16px. */
+@media (pointer: coarse) {
+  .search input {
+    height: var(--control-touch);
+    font: var(--text-transcript);
+  }
+}

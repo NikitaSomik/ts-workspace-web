@@ -1,21 +1,65 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { moveFocus } from './focus';
 import styles from './page-title.module.css';
+
+type TitleProps = { children: string };
 
 /**
  * The heading of a page and the title of its tab. A page that replaces another without a load is
  * not announced by itself, so the heading takes the focus, and the keyboard goes on from there.
+ * A heading that only changes its words leaves the focus with what changed them.
  */
-export function PageTitle({ children }: { children: string }) {
+export function PageTitle({ children }: TitleProps) {
   const heading = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
-    document.title = `${children} · Workspace`;
-    heading.current?.focus({ preventScroll: true });
+  // Before the effects of a panel that opens with its page: the panel has the last word.
+  useLayoutEffect(() => {
+    document.title = tabTitle(children);
   }, [children]);
+
+  useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
 
   return (
     <h1 ref={heading} className={styles['title']} tabIndex={-1}>
       {children}
     </h1>
   );
+}
+
+/** The heading of a panel beside a page: the tab is named after it while the panel is open. */
+export function PanelTitle({ children }: TitleProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const pageTitle = document.title;
+    document.title = tabTitle(children);
+    return () => {
+      if (document.title === tabTitle(children)) {
+        document.title = pageTitle;
+      }
+    };
+  }, [children]);
+
+  useEffect(() => {
+    if (heading.current !== null) {
+      moveFocus({ to: heading.current, from: heading.current.closest('[data-panel]') });
+    }
+  }, []);
+
+  return (
+    <h2 ref={heading} className={styles['title']} tabIndex={-1}>
+      {children}
+    </h2>
+  );
+}
+
+/** For what is pressed and then goes away, taking the focus with it. */
+export function focusPageTitle() {
+  document.querySelector('h1')?.focus({ preventScroll: true });
+}
+
+function tabTitle(title: string): string {
+  return `${title} · Workspace`;
 }

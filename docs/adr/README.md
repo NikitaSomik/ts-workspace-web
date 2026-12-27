@@ -41,3 +41,4 @@ Statuses:
 | [0007](0007-tests-follow-the-users-path-and-accessibility-is-a-check.md) | Tests follow the user's path, and accessibility is a check in CI | accepted | 2026-12-27 |
 | [0008](0008-typescript-7-checks-the-types-and-oxlint-checks-the-code.md) | TypeScript 7 checks the types and Oxlint checks the code | accepted | 2026-12-27 |
 | [0009](0009-a-refused-field-is-explained-in-our-words-and-in-the-monoliths-for-the-rest.md) | A refused field is explained in our words, and in the monolith's for the rest | accepted | 2026-12-27 |
+| [0010](0010-the-first-page-opens-the-only-workspace-or-lists-them.md) | The first page opens the only workspace, or lists them | accepted | 2026-12-27 |
