@@ -14,6 +14,7 @@ import { STATUS_NAMES, type Task } from './task';
 import { TaskActions } from './task-actions';
 import { editTask } from './task-changes';
 import { TaskForm } from './task-form';
+import { TaskHistorySection } from './task-history-section';
 import { rowId } from './task-group';
 import { taskQuery } from './task-list';
 
@@ -139,6 +140,7 @@ function Facts({ task, onEdit }: { task: Task; onEdit: () => void }) {
           </dd>
         </div>
       </dl>
+      <TaskHistorySection task={task} />
     </>
   );
 }

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { membersQuery } from '../workspaces/members';
 import { workspacesQuery } from '../workspaces/workspaces';
 import type { AssigneeOutcome, DetailsOutcome, TransitionOutcome } from './task-changes';
+import { taskHistoryKey } from './task-history';
 import { taskQuery, workspaceTasksKey } from './task-list';
 
 /** What is changed: a task, or a workspace that gets a new one. */
@@ -33,6 +34,7 @@ export function useTaskChange<
           // An answer still on its way may be from before the change.
           await queryClient.cancelQueries({ queryKey });
           queryClient.setQueryData(queryKey, outcome.task);
+          void queryClient.invalidateQueries({ queryKey: taskHistoryKey(outcome.task.id) });
           refreshLists();
           break;
         }
@@ -43,6 +45,7 @@ export function useTaskChange<
             // The explanation comes together with the task as it is now. Without an answer the
             // change has failed: what is on the screen must not be called current.
             await queryClient.fetchQuery({ ...taskQuery(taskId), staleTime: 0, retry: false });
+            void queryClient.invalidateQueries({ queryKey: taskHistoryKey(taskId) });
           }
           break;
         case 'not-here':

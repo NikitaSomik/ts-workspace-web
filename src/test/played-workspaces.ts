@@ -14,6 +14,8 @@ type MemberResource = Schemas['MemberResource'];
 type TaskResource = Schemas['TaskResource'];
 type TaskStatus = Schemas['TaskStatus'];
 type Invalid = components['responses']['ValidationError']['content']['application/vnd.api+json'];
+type AuditLogEntry = Schemas['TaskAuditLogEntrySchema'];
+type AttributeChanges = AuditLogEntry['attributes']['attribute_changes'];
 
 const jsonapi = { version: '1.1' };
 const notFound = { jsonapi, errors: [{ status: '404', detail: 'Not Found.' }] };
@@ -55,6 +57,44 @@ export function memberOf(
       workspace: { data: { type: 'workspaces', id: workspaceId } },
     },
     links: { self: `/api/v1/workspaces/${workspaceId}/members/${userId}` },
+  };
+}
+
+/** Whose session the played monolith keeps, and so whose changes its audit log records. */
+const MARTA = '7';
+
+let lastEntry = 0;
+
+/** An entry of a task's audit log, as the monolith writes it: by Marta, unless said otherwise. */
+export function entryOf(
+  taskId: string,
+  {
+    action = 'updated',
+    changes = null,
+    actorId = MARTA,
+    at = '2026-12-20T10:00:00+00:00',
+  }: {
+    action?: AuditLogEntry['attributes']['action'];
+    changes?: AttributeChanges;
+    actorId?: string | null;
+    at?: string;
+  },
+): AuditLogEntry {
+  lastEntry += 1;
+  return {
+    type: 'audit_logs',
+    id: String(lastEntry),
+    attributes: {
+      action,
+      message: `${action} task`,
+      attribute_changes: changes,
+      metadata: null,
+      created_at: at,
+    },
+    relationships: {
+      user: { data: actorId === null ? null : { type: 'users', id: actorId } },
+      entity: { data: { type: 'tasks', id: taskId } },
+    },
   };
 }
 
@@ -138,8 +178,15 @@ export class PlayedWorkspaces {
     memberOf(harborStudio.id, '8', 'Jonas Weiß'),
   ];
   tasks: TaskResource[] = [];
+  /** Each task's audit log, oldest first, as the monolith answers it. */
+  auditLogs = new Map<string, AuditLogEntry[]>();
+  auditLogAnswer: 'served' | 'unavailable' = 'served';
+  /** Audit logs are answered once this is settled. */
+  auditLogsHeldUntil: Promise<void> = Promise.resolve();
   answers: 'served' | 'unavailable' = 'served';
   membersAnswer: 'served' | 'unavailable' = 'served';
+  /** Members are answered once this is settled. */
+  membersHeldUntil: Promise<void> = Promise.resolve();
   taskAnswer: 'served' | 'unavailable' = 'served';
   /** The status whose tasks are answered with a failure. */
   failingStatus: TaskStatus | undefined;
@@ -221,7 +268,8 @@ export function workspaceHandlers(
       };
       return refused() ?? HttpResponse.json(body);
     }),
-    http.get(api('/workspaces/:id/members'), ({ params }) => {
+    http.get(api('/workspaces/:id/members'), async ({ params }) => {
+      await played.membersHeldUntil;
       if (played.membersAnswer === 'unavailable') {
         return unavailable();
       }
@@ -290,6 +338,27 @@ export function workspaceHandlers(
         return HttpResponse.json(notFound, { status: 404 });
       }
       const body: Schemas['TaskResponseSchema'] = { jsonapi, data };
+      return HttpResponse.json(body);
+    }),
+    http.get(api('/tasks/:id/audit-logs'), async ({ params }) => {
+      await played.auditLogsHeldUntil;
+      const answer = refused();
+      if (answer !== undefined) {
+        return answer;
+      }
+      if (played.auditLogAnswer === 'unavailable') {
+        return unavailable();
+      }
+      const task = played.tasks.find(({ id }) => id === params['id']);
+      if (task === undefined || !isMember(task.relationships.workspace.data.id)) {
+        return HttpResponse.json(notFound, { status: 404 });
+      }
+      const self = `/api/v1/tasks/${task.id}/audit-logs`;
+      const body: Schemas['TaskAuditLogResponseSchema'] = {
+        jsonapi,
+        links: { self },
+        data: played.auditLogs.get(task.id) ?? [],
+      };
       return HttpResponse.json(body);
     }),
     ...changeHandlers(played, api, refused),
@@ -370,6 +439,10 @@ function changeHandlers(
         return data;
       }
       played.tasks = played.tasks.map((kept) => (kept.id === data.id ? data : kept));
+      played.auditLogs.set(data.id, [
+        ...(played.auditLogs.get(data.id) ?? []),
+        ...entriesOfChange(task, data, MARTA),
+      ]);
       const body: Schemas['TaskResponseSchema'] = { jsonapi, data };
       return HttpResponse.json(body);
     };
@@ -457,6 +530,69 @@ function changeHandlers(
         move(task, 'cancel', { cancellationReason: (await request.json()).reason }),
       ),
     ),
+  ];
+}
+
+/** One entry for each field that changed, as the monolith writes them. */
+function entriesOfChange(before: TaskResource, after: TaskResource, actorId: string) {
+  const fields = (task: TaskResource) => ({
+    title: task.attributes.title,
+    description: task.attributes.description,
+    status: task.attributes.status,
+    cancellation_reason: task.attributes.cancellation_reason,
+    block_reason: task.attributes.block_reason,
+    due_date: task.attributes.due_date,
+    assignee_id:
+      task.relationships.assignee.data === null
+        ? null
+        : Number(task.relationships.assignee.data.id),
+  });
+  const old = fields(before);
+  const now = fields(after);
+  const at = new Date().toISOString();
+  const entry = (changes: AttributeChanges) => entryOf(after.id, { actorId, at, changes });
+  return [
+    ...(old.title === now.title
+      ? []
+      : [entry({ old: { title: old.title }, new: { title: now.title } })]),
+    ...(old.description === now.description
+      ? []
+      : [
+          entry({
+            old: { description: old.description },
+            new: { description: now.description },
+          }),
+        ]),
+    ...(old.status === now.status
+      ? []
+      : [entry({ old: { status: old.status }, new: { status: now.status } })]),
+    ...(old.cancellation_reason === now.cancellation_reason
+      ? []
+      : [
+          entry({
+            old: { cancellation_reason: old.cancellation_reason },
+            new: { cancellation_reason: now.cancellation_reason },
+          }),
+        ]),
+    ...(old.block_reason === now.block_reason
+      ? []
+      : [
+          entry({
+            old: { block_reason: old.block_reason },
+            new: { block_reason: now.block_reason },
+          }),
+        ]),
+    ...(old.due_date === now.due_date
+      ? []
+      : [entry({ old: { due_date: old.due_date }, new: { due_date: now.due_date } })]),
+    ...(old.assignee_id === now.assignee_id
+      ? []
+      : [
+          entry({
+            old: { assignee_id: old.assignee_id },
+            new: { assignee_id: now.assignee_id },
+          }),
+        ]),
   ];
 }
 

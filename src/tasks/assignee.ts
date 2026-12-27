@@ -1,6 +1,6 @@
 import type { Member } from '../workspaces/members';
 
-const SOMEONE_GONE = 'Someone who left';
+export const SOMEONE_GONE = 'Someone who left';
 
 /** `members` is missing until they are loaded, and when they could not be. */
 export function assigneeInWords(

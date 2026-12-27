@@ -25,6 +25,7 @@ with the alternatives that lost and what the choice costs.
 | What opens first? | The tasks of the only workspace, or the list of workspaces when there are several | [0010](docs/adr/0010-the-first-page-opens-the-only-workspace-or-lists-them.md) |
 | What if a change is refused, or a form is closed? | The refusal is explained and the task shown as it is now; a form with something typed asks first | [0011](docs/adr/0011-a-form-asks-before-it-is-lost-and-a-refused-change-shows-the-task-as-it-is.md) |
 | How is a task deleted? | By an owner, after a question; one already gone counts as deleted | [0013](docs/adr/0013-a-task-is-deleted-after-a-question-and-one-already-gone-counts-as-deleted.md) |
+| What does a task's history show? | Who did what and when, the latest first, in words of actions rather than fields | [0014](docs/adr/0014-a-tasks-history-tells-what-was-done-not-which-field-changed.md) |
 
 The words are in the [glossary](GLOSSARY.md).
 
