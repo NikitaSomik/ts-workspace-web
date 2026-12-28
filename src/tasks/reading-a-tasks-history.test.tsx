@@ -243,3 +243,48 @@ test('a history that did not load says only that, while the members are still on
   ).toBeVisible();
   expect(within(region).queryByText('Loading history…')).not.toBeInTheDocument();
 });
+
+test('a change made while the history is on its way shows once it arrives', async () => {
+  const session = playMonolith('signed-in');
+  const task = taskOf({ title: 'Fix the sign-in' });
+  session.tasks = [task];
+  session.auditLogs.set(task.id, [entryOf(task.id, { action: 'created' })]);
+  const first = Promise.withResolvers<void>();
+  session.auditLogsHeldUntil = first.promise;
+  const { user } = open(`${tasksAddress}/${task.id}`);
+  const region = await history();
+
+  await user.click(await screen.findByRole('button', { name: 'Start' }));
+  await screen.findByRole('button', { name: 'Submit for review' });
+  first.resolve();
+
+  expect(await within(region).findByText('You started the task')).toBeVisible();
+});
+
+test('a history that failed to refresh after a change says so and keeps what it had', async () => {
+  const session = playMonolith('signed-in');
+  const task = taskOf({ title: 'Fix the sign-in' });
+  session.tasks = [task];
+  session.auditLogs.set(task.id, [entryOf(task.id, { action: 'created' })]);
+  const { user } = open(`${tasksAddress}/${task.id}`);
+  const region = await history();
+  await within(region).findByText('You created the task');
+
+  session.auditLogAnswer = 'unavailable';
+  await user.click(await screen.findByRole('button', { name: 'Start' }));
+
+  expect(
+    await within(region).findByText('History didn’t load.', {}, { timeout: 5000 }),
+  ).toBeVisible();
+  expect(within(region).getByText('You created the task')).toBeVisible();
+});
+
+test('a task just created has its creation in its history', async () => {
+  playMonolith('signed-in');
+  const { user } = open(`${tasksAddress}/new`);
+
+  await user.type(await screen.findByLabelText('Title'), 'Write the release notes{Enter}');
+
+  await screen.findByRole('heading', { name: 'Write the release notes' });
+  expect(await within(await history()).findByText('You created the task')).toBeVisible();
+});

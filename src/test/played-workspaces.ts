@@ -389,6 +389,8 @@ export function workspaceHandlers(
       return HttpResponse.json(body);
     }),
     http.get(api('/tasks/:id/audit-logs'), async ({ params }) => {
+      // Read before the answer is held, as the monolith reads before its answer travels.
+      const entries = played.auditLogs.get(String(params['id'])) ?? [];
       await played.auditLogsHeldUntil;
       const answer = refused();
       if (answer !== undefined) {
@@ -405,7 +407,7 @@ export function workspaceHandlers(
       const body: Schemas['TaskAuditLogResponseSchema'] = {
         jsonapi,
         links: { self },
-        data: played.auditLogs.get(task.id) ?? [],
+        data: entries,
       };
       return HttpResponse.json(body);
     }),
@@ -512,6 +514,9 @@ function changeHandlers(
         const created = taskOf({ title: details.title, workspaceId: String(params['id']) });
         const data = withDetails(created, details);
         played.tasks = [...played.tasks, data];
+        played.auditLogs.set(data.id, [
+          entryOf(data.id, { action: 'created', at: new Date().toISOString() }),
+        ]);
         const body: Schemas['TaskResponseSchema'] = { jsonapi, data };
         return HttpResponse.json(body, { status: 201 });
       },

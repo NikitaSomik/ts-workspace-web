@@ -53,6 +53,8 @@ export const taskHistoryQuery = (taskId: string) =>
         signal,
       });
       if (answer.response.status === 404) {
+        // An answer for the task still on its way must not bring it back.
+        await client.cancelQueries({ queryKey: taskQuery(taskId).queryKey, exact: true });
         client.setQueryData(taskQuery(taskId).queryKey, null);
         return null;
       }

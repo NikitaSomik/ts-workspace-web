@@ -29,7 +29,7 @@ export function TaskHistorySection({ task }: { task: Task }) {
         isLoading={history.isPending || (history.isSuccess && members.isPending)}
         names={{ userId: user.data?.id, members: members.data }}
       />
-      {history.isLoadingError && (
+      {history.isError && (
         <div className="grid gap-2">
           <p>History didn’t load.</p>
           <NotAnswering
