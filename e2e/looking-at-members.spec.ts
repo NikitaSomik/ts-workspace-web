@@ -9,8 +9,8 @@ test('an owner finds themselves among the members of a workspace', async ({ page
   await page.getByRole('link', { name: 'Members' }).click();
 
   await expect(page.getByRole('heading', { name: 'Members' })).toBeFocused();
-  const row = page.getByRole('listitem').filter({ hasText: marta.name });
-  await expect(row).toContainText(marta.email);
+  const row = page.getByRole('listitem').filter({ hasText: marta.email });
+  await expect(row).toContainText(marta.name);
   await expect(row).toContainText('Owner');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

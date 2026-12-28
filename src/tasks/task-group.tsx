@@ -2,11 +2,11 @@ import type { UseInfiniteQueryResult } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Badge } from '#components/ui/badge';
-import { Button } from '#components/ui/button';
 import { Card } from '#components/ui/card';
 import { moveFocus } from '../ui/focus';
 import { NotAnswering } from '../ui/not-answering';
 import { PersonAvatar } from '../ui/person-avatar';
+import { ShowMore } from '../ui/show-more';
 import type { Member } from '../workspaces/members';
 import { assigneeInWords, assigneeName } from './assignee';
 import { Due } from './due';
@@ -74,28 +74,6 @@ type RowsProps = Pick<TaskGroupProps, 'group' | 'members'> & { tasks: Task[] };
 
 function Rows({ group, tasks, members }: RowsProps) {
   const list = useRef<HTMLUListElement>(null);
-  const pressed = useRef<{ button: Element | null; shown: number }>(undefined);
-
-  // The button moves down or goes away, so the keyboard goes on from the first task it added.
-  useEffect(() => {
-    if (pressed.current === undefined || tasks.length <= pressed.current.shown) {
-      return;
-    }
-    const { button, shown } = pressed.current;
-    pressed.current = undefined;
-    const added = list.current?.querySelectorAll('a')[shown];
-    if (added !== undefined) {
-      moveFocus({ to: added, from: button });
-    }
-  }, [tasks.length]);
-
-  const showMore = async () => {
-    pressed.current = { button: document.activeElement, shown: tasks.length };
-    const { isFetchNextPageError } = await group.fetchNextPage();
-    if (isFetchNextPageError) {
-      pressed.current = undefined;
-    }
-  };
 
   return (
     <>
@@ -104,22 +82,7 @@ function Rows({ group, tasks, members }: RowsProps) {
           <Row key={task.id} task={task} members={members} />
         ))}
       </ul>
-      {group.isFetchNextPageError && (
-        <div className="border-t p-3">
-          <NotAnswering onRetry={() => void showMore()} />
-        </div>
-      )}
-      {group.hasNextPage && !group.isFetchNextPageError && (
-        <div className="border-t px-4 py-3">
-          <Button
-            variant="outline"
-            disabled={group.isFetchingNextPage}
-            onClick={() => void showMore()}
-          >
-            {group.isFetchingNextPage ? 'Loading…' : 'Show more'}
-          </Button>
-        </div>
-      )}
+      <ShowMore pages={group} list={list} shown={tasks.length} />
     </>
   );
 }

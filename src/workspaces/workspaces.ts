@@ -63,12 +63,20 @@ export function useMayManageWorkspace(workspaceId: string): boolean {
 }
 
 /** What the monolith has just refused is not offered again, whether or not the list is answered. */
-export function forgetMayManageWorkspace(queryClient: QueryClient, workspaceId: string) {
+export function stopOfferingToManage(queryClient: QueryClient, workspaceId: string) {
   queryClient.setQueryData(workspacesQuery.queryKey, (workspaces) =>
     workspaces?.map((workspace) =>
       workspace.id === workspaceId ? withoutManaging(workspace) : workspace,
     ),
   );
+}
+
+/** For a refused change: also asks again for what it shows to be out of date. */
+export async function forgetMayManageWorkspace(queryClient: QueryClient, workspaceId: string) {
+  stopOfferingToManage(queryClient, workspaceId);
+  await queryClient.invalidateQueries({ queryKey: workspacesQuery.queryKey, exact: true });
+  // Its members say what the user is now.
+  void queryClient.invalidateQueries({ queryKey: [...workspacesQuery.queryKey, workspaceId] });
 }
 
 const withoutManaging = (workspace: Workspace): Workspace => ({

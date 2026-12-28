@@ -1,15 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
+import type { News } from '../ui/news';
 import type { MemberRefusal } from './member-changes';
 import { membersQuery } from './members';
-import { forgetMayManageWorkspace, isStillMemberOf, workspacesQuery } from './workspaces';
-
-/** What the page says over the list, when the row it is about has changed or gone. */
-export type MemberNews = { kind: 'done' | 'refused'; words: string };
+import { forgetMayManageWorkspace, isStillMemberOf } from './workspaces';
+import { NO_LONGER_MANAGES } from './words';
 
 /** Asks again for what a refused change shows to be out of date, and then says why it was refused. */
 export function useRefusedMemberChange(
   workspaceId: string,
-  onNews: (news: MemberNews | undefined) => void,
+  onNews: (news: News | undefined) => void,
 ) {
   const queryClient = useQueryClient();
   const refreshMembers = () =>
@@ -21,10 +20,8 @@ export function useRefusedMemberChange(
   return async (refusal: MemberRefusal) => {
     switch (refusal) {
       case 'not-allowed':
-        forgetMayManageWorkspace(queryClient, workspaceId);
-        await queryClient.invalidateQueries({ queryKey: workspacesQuery.queryKey, exact: true });
-        await refreshMembers();
-        say('You can no longer manage the members of this workspace.');
+        await forgetMayManageWorkspace(queryClient, workspaceId);
+        say(NO_LONGER_MANAGES);
         break;
       case 'not-found':
         // When it is the user who is gone, the page says so once the list of workspaces does.

@@ -20,6 +20,7 @@ import { Route as SignedInWorkspacesNewRouteImport } from './routes/_signed-in.w
 import { Route as SignedInWorkspacesWorkspaceIdIndexRouteImport } from './routes/_signed-in.workspaces.$workspaceId.index'
 import { Route as SignedInWorkspacesWorkspaceIdMembersRouteImport } from './routes/_signed-in.workspaces.$workspaceId.members'
 import { Route as SignedInWorkspacesWorkspaceIdTasksRouteImport } from './routes/_signed-in.workspaces.$workspaceId.tasks'
+import { Route as SignedInWorkspacesWorkspaceIdMembersInviteRouteImport } from './routes/_signed-in.workspaces.$workspaceId.members.invite'
 import { Route as SignedInWorkspacesWorkspaceIdTasksTaskIdRouteImport } from './routes/_signed-in.workspaces.$workspaceId.tasks.$taskId'
 import { Route as SignedInWorkspacesWorkspaceIdTasksNewRouteImport } from './routes/_signed-in.workspaces.$workspaceId.tasks.new'
 
@@ -81,6 +82,12 @@ const SignedInWorkspacesWorkspaceIdTasksRoute =
     path: '/tasks',
     getParentRoute: () => SignedInWorkspacesWorkspaceIdRoute,
   } as any)
+const SignedInWorkspacesWorkspaceIdMembersInviteRoute =
+  SignedInWorkspacesWorkspaceIdMembersInviteRouteImport.update({
+    id: '/invite',
+    path: '/invite',
+    getParentRoute: () => SignedInWorkspacesWorkspaceIdMembersRoute,
+  } as any)
 const SignedInWorkspacesWorkspaceIdTasksTaskIdRoute =
   SignedInWorkspacesWorkspaceIdTasksTaskIdRouteImport.update({
     id: '/$taskId',
@@ -102,9 +109,10 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/workspaces/$workspaceId': typeof SignedInWorkspacesWorkspaceIdRouteWithChildren
   '/workspaces/new': typeof SignedInWorkspacesNewRoute
-  '/workspaces/$workspaceId/members': typeof SignedInWorkspacesWorkspaceIdMembersRoute
+  '/workspaces/$workspaceId/members': typeof SignedInWorkspacesWorkspaceIdMembersRouteWithChildren
   '/workspaces/$workspaceId/tasks': typeof SignedInWorkspacesWorkspaceIdTasksRouteWithChildren
   '/workspaces/$workspaceId/': typeof SignedInWorkspacesWorkspaceIdIndexRoute
+  '/workspaces/$workspaceId/members/invite': typeof SignedInWorkspacesWorkspaceIdMembersInviteRoute
   '/workspaces/$workspaceId/tasks/$taskId': typeof SignedInWorkspacesWorkspaceIdTasksTaskIdRoute
   '/workspaces/$workspaceId/tasks/new': typeof SignedInWorkspacesWorkspaceIdTasksNewRoute
 }
@@ -115,9 +123,10 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/': typeof SignedInIndexRoute
   '/workspaces/new': typeof SignedInWorkspacesNewRoute
-  '/workspaces/$workspaceId/members': typeof SignedInWorkspacesWorkspaceIdMembersRoute
+  '/workspaces/$workspaceId/members': typeof SignedInWorkspacesWorkspaceIdMembersRouteWithChildren
   '/workspaces/$workspaceId/tasks': typeof SignedInWorkspacesWorkspaceIdTasksRouteWithChildren
   '/workspaces/$workspaceId': typeof SignedInWorkspacesWorkspaceIdIndexRoute
+  '/workspaces/$workspaceId/members/invite': typeof SignedInWorkspacesWorkspaceIdMembersInviteRoute
   '/workspaces/$workspaceId/tasks/$taskId': typeof SignedInWorkspacesWorkspaceIdTasksTaskIdRoute
   '/workspaces/$workspaceId/tasks/new': typeof SignedInWorkspacesWorkspaceIdTasksNewRoute
 }
@@ -131,9 +140,10 @@ export interface FileRoutesById {
   '/_signed-in/': typeof SignedInIndexRoute
   '/_signed-in/workspaces/$workspaceId': typeof SignedInWorkspacesWorkspaceIdRouteWithChildren
   '/_signed-in/workspaces/new': typeof SignedInWorkspacesNewRoute
-  '/_signed-in/workspaces/$workspaceId/members': typeof SignedInWorkspacesWorkspaceIdMembersRoute
+  '/_signed-in/workspaces/$workspaceId/members': typeof SignedInWorkspacesWorkspaceIdMembersRouteWithChildren
   '/_signed-in/workspaces/$workspaceId/tasks': typeof SignedInWorkspacesWorkspaceIdTasksRouteWithChildren
   '/_signed-in/workspaces/$workspaceId/': typeof SignedInWorkspacesWorkspaceIdIndexRoute
+  '/_signed-in/workspaces/$workspaceId/members/invite': typeof SignedInWorkspacesWorkspaceIdMembersInviteRoute
   '/_signed-in/workspaces/$workspaceId/tasks/$taskId': typeof SignedInWorkspacesWorkspaceIdTasksTaskIdRoute
   '/_signed-in/workspaces/$workspaceId/tasks/new': typeof SignedInWorkspacesWorkspaceIdTasksNewRoute
 }
@@ -150,6 +160,7 @@ export interface FileRouteTypes {
     | '/workspaces/$workspaceId/members'
     | '/workspaces/$workspaceId/tasks'
     | '/workspaces/$workspaceId/'
+    | '/workspaces/$workspaceId/members/invite'
     | '/workspaces/$workspaceId/tasks/$taskId'
     | '/workspaces/$workspaceId/tasks/new'
   fileRoutesByTo: FileRoutesByTo
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/workspaces/$workspaceId/members'
     | '/workspaces/$workspaceId/tasks'
     | '/workspaces/$workspaceId'
+    | '/workspaces/$workspaceId/members/invite'
     | '/workspaces/$workspaceId/tasks/$taskId'
     | '/workspaces/$workspaceId/tasks/new'
   id:
@@ -178,6 +190,7 @@ export interface FileRouteTypes {
     | '/_signed-in/workspaces/$workspaceId/members'
     | '/_signed-in/workspaces/$workspaceId/tasks'
     | '/_signed-in/workspaces/$workspaceId/'
+    | '/_signed-in/workspaces/$workspaceId/members/invite'
     | '/_signed-in/workspaces/$workspaceId/tasks/$taskId'
     | '/_signed-in/workspaces/$workspaceId/tasks/new'
   fileRoutesById: FileRoutesById
@@ -269,6 +282,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInWorkspacesWorkspaceIdTasksRouteImport
       parentRoute: typeof SignedInWorkspacesWorkspaceIdRoute
     }
+    '/_signed-in/workspaces/$workspaceId/members/invite': {
+      id: '/_signed-in/workspaces/$workspaceId/members/invite'
+      path: '/invite'
+      fullPath: '/workspaces/$workspaceId/members/invite'
+      preLoaderRoute: typeof SignedInWorkspacesWorkspaceIdMembersInviteRouteImport
+      parentRoute: typeof SignedInWorkspacesWorkspaceIdMembersRoute
+    }
     '/_signed-in/workspaces/$workspaceId/tasks/$taskId': {
       id: '/_signed-in/workspaces/$workspaceId/tasks/$taskId'
       path: '/$taskId'
@@ -285,6 +305,21 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface SignedInWorkspacesWorkspaceIdMembersRouteChildren {
+  SignedInWorkspacesWorkspaceIdMembersInviteRoute: typeof SignedInWorkspacesWorkspaceIdMembersInviteRoute
+}
+
+const SignedInWorkspacesWorkspaceIdMembersRouteChildren: SignedInWorkspacesWorkspaceIdMembersRouteChildren =
+  {
+    SignedInWorkspacesWorkspaceIdMembersInviteRoute:
+      SignedInWorkspacesWorkspaceIdMembersInviteRoute,
+  }
+
+const SignedInWorkspacesWorkspaceIdMembersRouteWithChildren =
+  SignedInWorkspacesWorkspaceIdMembersRoute._addFileChildren(
+    SignedInWorkspacesWorkspaceIdMembersRouteChildren,
+  )
 
 interface SignedInWorkspacesWorkspaceIdTasksRouteChildren {
   SignedInWorkspacesWorkspaceIdTasksTaskIdRoute: typeof SignedInWorkspacesWorkspaceIdTasksTaskIdRoute
@@ -305,7 +340,7 @@ const SignedInWorkspacesWorkspaceIdTasksRouteWithChildren =
   )
 
 interface SignedInWorkspacesWorkspaceIdRouteChildren {
-  SignedInWorkspacesWorkspaceIdMembersRoute: typeof SignedInWorkspacesWorkspaceIdMembersRoute
+  SignedInWorkspacesWorkspaceIdMembersRoute: typeof SignedInWorkspacesWorkspaceIdMembersRouteWithChildren
   SignedInWorkspacesWorkspaceIdTasksRoute: typeof SignedInWorkspacesWorkspaceIdTasksRouteWithChildren
   SignedInWorkspacesWorkspaceIdIndexRoute: typeof SignedInWorkspacesWorkspaceIdIndexRoute
 }
@@ -313,7 +348,7 @@ interface SignedInWorkspacesWorkspaceIdRouteChildren {
 const SignedInWorkspacesWorkspaceIdRouteChildren: SignedInWorkspacesWorkspaceIdRouteChildren =
   {
     SignedInWorkspacesWorkspaceIdMembersRoute:
-      SignedInWorkspacesWorkspaceIdMembersRoute,
+      SignedInWorkspacesWorkspaceIdMembersRouteWithChildren,
     SignedInWorkspacesWorkspaceIdTasksRoute:
       SignedInWorkspacesWorkspaceIdTasksRouteWithChildren,
     SignedInWorkspacesWorkspaceIdIndexRoute:

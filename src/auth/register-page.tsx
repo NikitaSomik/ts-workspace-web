@@ -4,9 +4,10 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '#components/ui/button';
 import { Form } from '../ui/form';
 import { TextField } from '../ui/text-field';
+import { whyNotEmail } from '../ui/words';
 import { AccessPage } from './access-page';
 import { registerAndSignIn } from './registration';
-import { PASSWORD_RULE, whyNotDone, whyNotEmail, whyNotNewPassword } from './words';
+import { PASSWORD_RULE, whyNotDone, whyNotNewPassword } from './words';
 
 type RegisterPageProps = {
   wayBack: string | undefined;

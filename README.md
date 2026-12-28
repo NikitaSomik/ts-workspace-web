@@ -28,6 +28,7 @@ with the alternatives that lost and what the choice costs.
 | Where is a workspace created? | On a page of its own, from the workspace menu or the list | [0014](docs/adr/0014-a-workspace-is-created-on-a-page-of-its-own-from-the-workspace-menu.md) |
 | What does a task's history show? | Who did what and when, the latest first, in words of actions rather than fields | [0015](docs/adr/0015-a-tasks-history-tells-what-was-done-not-which-field-changed.md) |
 | How are members managed? | On one page: a role in the member's row, a question before a change that takes or gives much | [0016](docs/adr/0016-members-are-managed-on-one-page-and-a-role-that-takes-or-gives-much-is-asked-about.md) |
+| How are people invited? | From a panel that stays open for the next person; the invitations stand under the members | [0017](docs/adr/0017-invitations-are-kept-under-the-members-and-sent-from-a-panel-that-stays-open.md) |
 
 The words are in the [glossary](GLOSSARY.md).
 
@@ -38,7 +39,8 @@ session, and the choice of a theme. Workspaces with a menu between them, from wh
 created, and their tasks: the list by status, a search, a filter by assignee; a task is created,
 edited, given to someone and moved through its statuses, and an owner deletes it; its panel shows
 who did what to it and when. The members of a workspace: an owner changes their roles and removes
-them, and anyone but the only owner leaves.
+them, invites people by email and looks after the invitations, and anyone but the only owner
+leaves.
 
 ## Quick start
 

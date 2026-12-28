@@ -1,8 +1,9 @@
 import { useRef } from 'react';
 import { Badge } from '#components/ui/badge';
+import { dayInWords } from '../ui/day';
 import { PersonAvatar } from '../ui/person-avatar';
 import { LeaveWorkspaceButton } from './leave-workspace-button';
-import type { MemberNews } from './member-news';
+import type { News } from '../ui/news';
 import { nameOf, type Member } from './members';
 import { RemoveMemberButton } from './remove-member-button';
 import { RoleField } from './role-field';
@@ -16,7 +17,7 @@ type MemberRowProps = {
   isAlone: boolean;
   mayManage: boolean;
   /** With the row the news is about, unless it has gone. */
-  onNews: (news: MemberNews | undefined, row: Element | null) => void;
+  onNews: (news: News | undefined, row: Element | null) => void;
 };
 
 export function MemberRow({
@@ -28,7 +29,7 @@ export function MemberRow({
   onNews,
 }: MemberRowProps) {
   const row = useRef<HTMLLIElement>(null);
-  const tell = (news: MemberNews | undefined) => {
+  const tell = (news: News | undefined) => {
     onNews(news, row.current);
   };
   // Kept from when the user managed the workspace, others' emails are not theirs to see any more.
@@ -50,7 +51,7 @@ export function MemberRow({
           <div className="text-muted-foreground">{member.email}</div>
         )}
         <div className="text-muted-foreground">
-          Joined <time dateTime={member.joinedAt.toISOString()}>{DAY.format(member.joinedAt)}</time>
+          Joined <time dateTime={member.joinedAt.toISOString()}>{dayInWords(member.joinedAt)}</time>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 @max-[40rem]:basis-full @max-[40rem]:pl-9">
@@ -67,5 +68,3 @@ export function MemberRow({
     </li>
   );
 }
-
-const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });

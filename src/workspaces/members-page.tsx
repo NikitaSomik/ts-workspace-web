@@ -1,11 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { PlusIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { buttonVariants } from '#components/ui/button';
 import { Card } from '#components/ui/card';
-import { Message, Notice } from '../ui/message';
+import { InvitationsSection } from '../invitations/invitations-section';
+import { INVITE_LINK_ID } from '../invitations/invite-link';
 import { NotAnswering } from '../ui/not-answering';
 import { PageState } from '../ui/page-state';
 import { focusPageTitle, focusPageTitleFrom, PageTitle } from '../ui/page-title';
-import type { MemberNews } from './member-news';
+import { NewsLine, type News } from '../ui/news';
 import { MemberRow } from './member-row';
 import { membersQuery } from './members';
 import { useMayManageWorkspace } from './workspaces';
@@ -19,25 +23,38 @@ type MembersPageProps = {
 export function MembersPage({ workspaceId, userId }: MembersPageProps) {
   const members = useQuery(membersQuery(workspaceId));
   const mayManage = useMayManageWorkspace(workspaceId);
-  const [news, setNews] = useState<MemberNews>();
-  const list = useRef<HTMLUListElement>(null);
+  const [news, setNews] = useState<News>();
+  const page = useRef<HTMLDivElement>(null);
 
-  function tell(latest: MemberNews | undefined, row: Element | null) {
+  function tell(latest: News | undefined, row: Element | null) {
     setNews(latest);
-    // Without a list the user has left the page while the answer was on its way.
-    if (latest !== undefined && list.current !== null) {
+    // Without it the user has left the page while the answer was on its way.
+    if (latest !== undefined && page.current !== null) {
       focusPageTitleFrom(row);
     }
   }
 
   return (
-    <div className="@container flex flex-col gap-4 px-5 py-6">
-      <PageTitle>Members</PageTitle>
-      {news?.kind === 'done' && <Notice>{news.words}</Notice>}
-      {news?.kind === 'refused' && <Message>{news.words}</Message>}
+    <div ref={page} className="flex flex-col gap-4 px-5 py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PageTitle>Members</PageTitle>
+        {mayManage && (
+          <Link
+            id={INVITE_LINK_ID}
+            to="/workspaces/$workspaceId/members/invite"
+            params={{ workspaceId }}
+            resetScroll={false}
+            className={buttonVariants()}
+          >
+            <PlusIcon />
+            Invite people
+          </Link>
+        )}
+      </div>
+      <NewsLine news={news} />
       {members.data !== undefined && (
         <Card className="py-0">
-          <ul ref={list}>
+          <ul>
             {members.data.map((member) => (
               <MemberRow
                 key={member.userId}
@@ -66,6 +83,7 @@ export function MembersPage({ workspaceId, userId }: MembersPageProps) {
           }}
         />
       )}
+      {mayManage && <InvitationsSection workspaceId={workspaceId} onNoLongerManaging={tell} />}
     </div>
   );
 }

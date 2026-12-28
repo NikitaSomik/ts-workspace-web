@@ -10,6 +10,7 @@ type TextFieldProps = {
   value: string;
   onChange: (value: string) => void;
   hint?: string;
+  isReadOnly?: boolean;
   error: ReactNode;
   ref?: Ref<HTMLInputElement>;
 };
@@ -22,6 +23,7 @@ export function TextField({
   value,
   onChange,
   hint,
+  isReadOnly = false,
   error,
   ref,
 }: TextFieldProps) {
@@ -37,6 +39,7 @@ export function TextField({
         autoComplete={autoComplete}
         value={value}
         required
+        readOnly={isReadOnly}
         onChange={(event) => {
           onChange(event.target.value);
         }}
