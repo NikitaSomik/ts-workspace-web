@@ -387,6 +387,9 @@ test('someone no longer an owner is told so, and the ways to change others go', 
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
   expect(await row('Jonas Weiß')).not.toHaveTextContent('@');
+  await waitFor(() => {
+    expect(title()).toHaveFocus();
+  });
 });
 
 test('someone taken out of the workspace meanwhile finds it out of reach', async () => {
@@ -658,3 +661,58 @@ test('a refusal leaves the focus where the user has gone on to', async () => {
   expect(search).toHaveFocus();
   expect(search).toHaveValue('login');
 });
+
+test('the controls and the emails go with the refusal, before anything is asked for again', async () => {
+  const { user, session } = await openMembers(makeJonasViewer);
+  const { promise: until, resolve: release } = Promise.withResolvers<void>();
+  session.makeMember();
+  session.workspacesHeldUntil = until;
+
+  await user.selectOptions(await roleOfJonas(), 'Member');
+
+  await waitFor(() => {
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+  expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
+  expect(await row('Jonas Weiß')).not.toHaveTextContent('@');
+  expect(await row('Marta Müller')).toHaveTextContent('marta@example.com');
+  release();
+});
+
+test('someone taken out finds the workspace out of reach when the members are asked for again', async () => {
+  const { session, queryClient } = await openMembers();
+  session.takeOutUser(harborStudio.id);
+
+  void queryClient.refetchQueries({ queryKey: ['workspaces', harborStudio.id, 'members'] });
+
+  expect(await screen.findByRole('heading', { name: OUT_OF_REACH })).toBeVisible();
+});
+
+test.each(['row', 'question'] as const)(
+  'a refusal about one member leaves the focus with another (%s)',
+  async (place) => {
+    const { promise: until, resolve: release } = Promise.withResolvers<void>();
+    const { user, session } = await openMembers((played) => {
+      makeJonasViewer(played);
+      played.members = [...played.members, memberOf(harborStudio.id, '9', 'Jo')];
+      played.changesHeldUntil = until;
+    });
+    await user.selectOptions(await roleOfJonas(), 'Member');
+    session.takeOut('8');
+    let other = screen.getByRole('button', { name: 'Remove Jo' });
+    if (place === 'question') {
+      await user.click(other);
+      other = within(await question('Remove Jo?')).getByRole('button', { name: 'Keep member' });
+      await waitFor(() => {
+        expect(other).toHaveFocus();
+      });
+    } else {
+      other.focus();
+    }
+
+    release();
+
+    expect(await screen.findByText('They’re no longer in this workspace.')).toBeInTheDocument();
+    expect(other).toHaveFocus();
+  },
+);

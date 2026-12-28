@@ -64,7 +64,7 @@ export function focusPageTitle() {
 }
 
 /** For an answer whose place on the page goes away, unless the user has gone on from there. */
-export function focusPageTitleFrom(place: Element) {
+export function focusPageTitleFrom(place: Element | null) {
   const heading = document.querySelector('h1');
   if (heading !== null) {
     moveFocus({ to: heading, from: place });

@@ -22,12 +22,11 @@ export function MembersPage({ workspaceId, userId }: MembersPageProps) {
   const [news, setNews] = useState<MemberNews>();
   const list = useRef<HTMLUListElement>(null);
 
-  function tell(latest: MemberNews | undefined) {
+  function tell(latest: MemberNews | undefined, row: Element | null) {
     setNews(latest);
     // Without a list the user has left the page while the answer was on its way.
     if (latest !== undefined && list.current !== null) {
-      const question = document.activeElement?.closest('[role="alertdialog"]');
-      focusPageTitleFrom(question ?? list.current);
+      focusPageTitleFrom(row);
     }
   }
 
