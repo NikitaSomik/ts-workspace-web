@@ -48,3 +48,7 @@ the user are unanswered, or the person is invited or a member already.
   yet. They change when it does.
 - The client says what each role lets do. When the monolith gives a role another permission, these
   words change with it.
+- An expired invitation whose address was invited again stays in the monolith's list, and nothing
+  in the answer tells it from one that can still be sent. Its "Send again" is refused, and the
+  words say that a newer one may have replaced it. The button goes once the monolith marks such
+  invitations or leaves them out.
