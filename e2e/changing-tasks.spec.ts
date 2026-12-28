@@ -49,6 +49,15 @@ test('a user creates a task, takes it and brings it to its end', async ({ page }
     page.getByRole('region', { name: 'Completed' }).getByRole('link', { name: title }),
   ).toBeVisible();
   await expect(panel(page).getByRole('button')).toHaveText(['Edit', 'Delete']);
+  await expect(
+    panel(page).getByRole('region', { name: 'History' }).getByRole('listitem'),
+  ).toHaveText([
+    /^You completed the task/,
+    /^You submitted it for review/,
+    /^You started the task/,
+    /^You took the task/,
+    /^You created the task/,
+  ]);
 });
 
 test('a user edits a task and blocks it with a reason, by the keyboard alone', async ({ page }) => {

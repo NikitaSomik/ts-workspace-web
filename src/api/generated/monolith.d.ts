@@ -975,7 +975,7 @@ export interface components {
                      *     }
                      */
                     old: {
-                        [key: string]: string | null;
+                        [key: string]: unknown;
                     };
                     /**
                      * @example {
@@ -983,7 +983,7 @@ export interface components {
                      *     }
                      */
                     new: {
-                        [key: string]: string | null;
+                        [key: string]: unknown;
                     };
                 } | null;
                 /**
@@ -1021,10 +1021,66 @@ export interface components {
                 };
             };
         };
-        AuditLogCollectionResponseSchema: {
+        TaskAuditLogEntrySchema: components["schemas"]["AuditLogResource"] & {
+            attributes: {
+                attribute_changes: ({
+                    old: {
+                        title: string;
+                    };
+                    new: {
+                        title: string;
+                    };
+                } | {
+                    old: {
+                        description: string | null;
+                    };
+                    new: {
+                        description: string | null;
+                    };
+                } | {
+                    old: {
+                        status: components["schemas"]["TaskStatus"];
+                    };
+                    new: {
+                        status: components["schemas"]["TaskStatus"];
+                    };
+                } | {
+                    old: {
+                        cancellation_reason: string | null;
+                    };
+                    new: {
+                        cancellation_reason: string | null;
+                    };
+                } | {
+                    old: {
+                        block_reason: string | null;
+                    };
+                    new: {
+                        block_reason: string | null;
+                    };
+                } | {
+                    old: {
+                        /** Format: date */
+                        due_date: string | null;
+                    };
+                    new: {
+                        /** Format: date */
+                        due_date: string | null;
+                    };
+                } | {
+                    old: {
+                        assignee_id: number | null;
+                    };
+                    new: {
+                        assignee_id: number | null;
+                    };
+                }) | null;
+            };
+        };
+        TaskAuditLogResponseSchema: {
             jsonapi: components["schemas"]["JsonApiObjectSchema"];
             links: components["schemas"]["CollectionLinksSchema"];
-            data: components["schemas"]["AuditLogResource"][];
+            data: components["schemas"]["TaskAuditLogEntrySchema"][];
         };
         PaginationLinksSchema: {
             /** @example /api/v1/tasks?page[number]=1&page[size]=20 */
@@ -1863,7 +1919,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/vnd.api+json": components["schemas"]["AuditLogCollectionResponseSchema"];
+                    "application/vnd.api+json": components["schemas"]["TaskAuditLogResponseSchema"];
                 };
             };
             401: components["responses"]["UnauthorizedError"];

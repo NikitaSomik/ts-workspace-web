@@ -45,6 +45,12 @@ _Avoid_: section, column
 A move of a task from one status to another, named in the task's links while it is allowed.
 _Avoid_: status change, action
 
+**History**:
+What was done to a task, by whom and when, as the task's panel shows it. It is built from the
+monolith's audit log, which records the fields that changed; one thing done in it is a
+happening, and what was done its deed.
+_Avoid_: activity, audit log (on screen), changelog
+
 **Panel**:
 What opens beside a page without leaving it, such as an open task or the form of a new one. It has its own address.
 _Avoid_: drawer, modal, sidebar

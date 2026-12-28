@@ -3,7 +3,7 @@ import { dayOf, dueInWords, isOverdue } from './due-date';
 import type { Task } from './task';
 
 export function Due({ task }: { task: Task }) {
-  const today = useSyncExternalStore(onReturnToTab, readToday);
+  const today = useToday();
   if (task.dueDate === undefined) {
     return 'No date';
   }
@@ -15,6 +15,11 @@ export function Due({ task }: { task: Task }) {
     );
   }
   return dueInWords(task.dueDate, today);
+}
+
+/** The day where the user is, such as `2026-12-31`. */
+export function useToday(): string {
+  return useSyncExternalStore(onReturnToTab, readToday);
 }
 
 const readToday = () => dayOf(new Date());
