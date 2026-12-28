@@ -445,7 +445,7 @@ export function workspaceHandlers(
       return HttpResponse.json(body);
     }),
     ...changeHandlers(played, api, refused),
-    ...invitationHandlers(played, api, refusedAsAny(played, refused)),
+    ...invitationHandlers(played, api, refuseSignedOut, refusedAsAny(played, refused)),
   ];
 }
 

@@ -60,6 +60,13 @@ export function InviteForm({ workspaceId }: { workspaceId: string }) {
   const typedOrNot = email.trim() === '' ? 'untouched' : 'typed';
   const leaving = useAskBeforeLeaving(inviting.isPending ? 'sending' : typedOrNot);
 
+  function forgetWhatWasSaidOfTheAddress() {
+    setErrors({});
+    if (inviting.data?.kind === 'emails-exhausted') {
+      inviting.reset();
+    }
+  }
+
   function submit() {
     const invitation = { email: email.trim(), role };
     const found = whyNotEmail(invitation.email);
@@ -101,7 +108,10 @@ export function InviteForm({ workspaceId }: { workspaceId: string }) {
           type="email"
           autoComplete="off"
           value={email}
-          onChange={setEmail}
+          onChange={(typed) => {
+            setEmail(typed);
+            forgetWhatWasSaidOfTheAddress();
+          }}
           isReadOnly={inviting.isPending}
           error={errors.email}
         />

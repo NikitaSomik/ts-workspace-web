@@ -4,7 +4,7 @@ import { documentOf } from '../api/document-of';
 import type { components } from '../api/generated/monolith';
 import { itemsOf } from '../api/pages';
 import type { Role } from '../workspaces/members';
-import { askForWorkspacesAgain } from '../workspaces/workspaces';
+import { askForWorkspacesAgain, stopOfferingToManage } from '../workspaces/workspaces';
 
 export type Invitation = {
   id: string;
@@ -30,6 +30,9 @@ export const invitationsQuery = (workspaceId: string) =>
         },
         signal,
       });
+      if (answer.response.status === 403) {
+        stopOfferingToManage(client, workspaceId);
+      }
       if (answer.response.status === 403 || answer.response.status === 404) {
         askForWorkspacesAgain(client);
       }

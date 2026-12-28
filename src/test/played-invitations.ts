@@ -111,6 +111,9 @@ type Played = {
 export function invitationHandlers(
   played: Played,
   api: (path: string) => string,
+  /** Refuses a read, as to someone signed out. */
+  refusedRead: () => Response | undefined,
+  /** Notes a change, and refuses it as any other. */
   refuse: (request: Request) => Promise<Response | undefined>,
 ): HttpHandler[] {
   const refusedToOutsiders = (workspaceId: unknown) => {
@@ -124,7 +127,7 @@ export function invitationHandlers(
   return [
     http.get(api('/workspaces/:id/invitations'), async ({ params, request }) => {
       await played.invitationsHeldUntil;
-      const answer = refusedToOutsiders(params['id']);
+      const answer = refusedRead() ?? refusedToOutsiders(params['id']);
       if (played.invitationsAnswer === 'unavailable') {
         return unavailable();
       }
@@ -162,8 +165,12 @@ export function invitationHandlers(
         }
         const { email, role } = await request.json();
         const data = invitationOf({ email, role, workspaceId: String(params['id']) });
-        for (const { id, attributes } of played.invitations) {
-          if (attributes.email === data.attributes.email && attributes.status === 'expired') {
+        for (const { id, attributes, relationships } of played.invitations) {
+          if (
+            relationships.workspace.data.id === params['id'] &&
+            attributes.email === data.attributes.email &&
+            attributes.status === 'expired'
+          ) {
             replaced.add(id);
           }
         }

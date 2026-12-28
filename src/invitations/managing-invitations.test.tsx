@@ -424,3 +424,33 @@ test('a cancellation refused while the workspaces are not answered can be tried 
     UNAVAILABLE,
   );
 });
+
+test('someone no longer an owner is told so while the members are not answered', async () => {
+  const { user, session } = await openInvitations((played) => {
+    played.membersAnswer = 'unavailable';
+  });
+  const pressed = await press('anna@example.com', 'Send again to anna@example.com');
+  session.makeMember();
+
+  await user.click(pressed);
+
+  expect(await screen.findByText(/^You can no longer manage/)).toBeVisible();
+  await waitFor(() => {
+    expect(screen.getByRole('heading', { name: 'Members' })).toHaveFocus();
+  });
+}, 15_000);
+
+test('the invitations go with their refusal while the workspaces are not answered', async () => {
+  const { session, queryClient } = await openInvitations();
+  await row('anna@example.com');
+  session.makeMember();
+  session.answers = 'unavailable';
+
+  void queryClient.invalidateQueries({
+    queryKey: ['workspaces', harborStudio.id, 'invitations'],
+  });
+
+  await waitFor(() => {
+    expect(screen.queryByRole('region', { name: 'Invitations' })).not.toBeInTheDocument();
+  });
+});

@@ -303,3 +303,31 @@ test('an invitation refused while the workspaces are not answered can be sent ag
   );
   expect(await emailField()).toHaveValue('anna@example.com');
 });
+
+test.each([
+  ['already-member', 'This person is already in the workspace.'],
+  ['emails-exhausted', 'This address has got as many invitations as it can for now.'],
+] as const)('what is said of one address goes with it (%s)', async (reason, words) => {
+  const session = playMonolith('signed-in');
+  session.sendingRefusal = reason;
+  const { user } = open(formAddress);
+  await user.type(await emailField(), 'anna@example.com{Enter}');
+  const said = await within(await form()).findByText(words, { exact: false });
+
+  await user.type(await emailField(), 'x');
+
+  expect(said).not.toBeInTheDocument();
+  expect(await emailField()).toBeValid();
+});
+
+test('a full plan is still explained while another address is typed', async () => {
+  const session = playMonolith('signed-in');
+  session.sendingRefusal = 'full';
+  const { user } = open(formAddress);
+  await user.type(await emailField(), 'anna@example.com{Enter}');
+  const said = await refusal();
+
+  await user.type(await emailField(), 'x');
+
+  expect(said).toBeVisible();
+});

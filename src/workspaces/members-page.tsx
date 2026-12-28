@@ -24,18 +24,18 @@ export function MembersPage({ workspaceId, userId }: MembersPageProps) {
   const members = useQuery(membersQuery(workspaceId));
   const mayManage = useMayManageWorkspace(workspaceId);
   const [news, setNews] = useState<News>();
-  const list = useRef<HTMLUListElement>(null);
+  const page = useRef<HTMLDivElement>(null);
 
   function tell(latest: News | undefined, row: Element | null) {
     setNews(latest);
-    // Without a list the user has left the page while the answer was on its way.
-    if (latest !== undefined && list.current !== null) {
+    // Without it the user has left the page while the answer was on its way.
+    if (latest !== undefined && page.current !== null) {
       focusPageTitleFrom(row);
     }
   }
 
   return (
-    <div className="flex flex-col gap-4 px-5 py-6">
+    <div ref={page} className="flex flex-col gap-4 px-5 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageTitle>Members</PageTitle>
         {mayManage && (
@@ -54,7 +54,7 @@ export function MembersPage({ workspaceId, userId }: MembersPageProps) {
       <NewsLine news={news} />
       {members.data !== undefined && (
         <Card className="py-0">
-          <ul ref={list}>
+          <ul>
             {members.data.map((member) => (
               <MemberRow
                 key={member.userId}
