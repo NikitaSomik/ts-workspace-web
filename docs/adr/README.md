@@ -48,3 +48,4 @@ Statuses:
 | [0014](0014-a-workspace-is-created-on-a-page-of-its-own-from-the-workspace-menu.md) | A workspace is created on a page of its own, from the workspace menu | accepted | 2026-12-27 |
 | [0015](0015-a-tasks-history-tells-what-was-done-not-which-field-changed.md) | A task's history tells what was done, not which field changed | accepted | 2026-12-28 |
 | [0016](0016-members-are-managed-on-one-page-and-a-role-that-takes-or-gives-much-is-asked-about.md) | Members are managed on one page, and a role that takes or gives much is asked about | accepted | 2026-12-28 |
+| [0017](0017-invitations-are-kept-under-the-members-and-sent-from-a-panel-that-stays-open.md) | Invitations are kept under the members, and sent from a panel that stays open | accepted | 2026-12-28 |
