@@ -59,9 +59,6 @@ export function InviteForm({ workspaceId }: { workspaceId: string }) {
   const leaving = useAskBeforeLeaving(inviting.isPending ? 'sending' : typedOrNot);
 
   function submit() {
-    if (inviting.isPending) {
-      return;
-    }
     const invitation = { email: email.trim(), role };
     const found = whyNotEmail(invitation.email);
     setErrors({ email: found });

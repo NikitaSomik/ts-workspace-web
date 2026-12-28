@@ -70,7 +70,10 @@ export async function invite(
         return { kind: 'already-member' };
       case 'already_invited':
         return { kind: 'already-invited' };
-      default:
+      case 'plan_limit_exceeded':
+      case 'invitation_emails_exhausted':
+      case 'unanswered_invitations':
+      case undefined:
         break;
     }
   }

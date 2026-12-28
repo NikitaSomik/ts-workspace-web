@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { playMonolith } from '../test/monolith';
 import { open } from '../test/open';
 import { invitationOf } from '../test/played-invitations';
-import { harborStudio } from '../test/played-workspaces';
+import { harborStudio, memberOf } from '../test/played-workspaces';
 
 const membersAddress = `/workspaces/${harborStudio.id}/members`;
 const UNAVAILABLE = 'Workspace isn’t answering. Try again.';
@@ -309,4 +309,60 @@ test('someone taken out of the workspace meanwhile finds it out of reach', async
   expect(
     await screen.findByRole('heading', { name: 'This page isn’t here, or you can’t see it' }),
   ).toBeVisible();
+});
+
+test('an invitation accepted meanwhile is among the members when it is sent again', async () => {
+  const { user, session } = await openInvitations();
+  const pressed = await press('anna@example.com', 'Send again to anna@example.com');
+  session.invitations = [];
+  session.members = [...session.members, memberOf(harborStudio.id, '9', 'Anna Lindqvist')];
+
+  await user.click(pressed);
+
+  expect(await screen.findByText('Anna Lindqvist')).toBeVisible();
+});
+
+test('the invitations go when their list is refused to someone no longer an owner', async () => {
+  const { session, queryClient } = await openInvitations();
+  await row('anna@example.com');
+  session.makeMember();
+
+  await queryClient.invalidateQueries({
+    queryKey: ['workspaces', harborStudio.id, 'invitations'],
+  });
+
+  await waitFor(() => {
+    expect(screen.queryByRole('region', { name: 'Invitations' })).not.toBeInTheDocument();
+  });
+});
+
+test('what is said of one invitation goes when another is sent again', async () => {
+  const { user } = await openInvitations((session) => {
+    session.invitations = [
+      toHarbor({ email: 'anna@example.com' }),
+      toHarbor({ email: 'jo@example.com' }),
+    ];
+  });
+  await user.click(await press('anna@example.com', 'Cancel the invitation to anna@example.com'));
+  await user.click(within(await question()).getByRole('button', { name: 'Cancel invitation' }));
+  const news = await screen.findByText('The invitation to anna@example.com is cancelled.');
+
+  await user.click(await press('jo@example.com', 'Send again to jo@example.com'));
+
+  expect(news).not.toBeInTheDocument();
+});
+
+test('a cancellation that failed and was given up is asked about anew', async () => {
+  const { user, session } = await openInvitations();
+  session.changesAnswer = 'unavailable';
+  const cancel = await press('anna@example.com', 'Cancel the invitation to anna@example.com');
+  await user.click(cancel);
+  await user.click(within(await question()).getByRole('button', { name: 'Cancel invitation' }));
+  await within(await question()).findByRole('alert');
+  await user.click(within(await question()).getByRole('button', { name: 'Keep invitation' }));
+  await noQuestion();
+
+  await user.click(cancel);
+
+  expect(within(await question()).queryByRole('alert')).not.toBeInTheDocument();
 });
