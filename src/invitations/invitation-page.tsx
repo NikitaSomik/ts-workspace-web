@@ -133,7 +133,7 @@ function WaitingInvitation({
     onSuccess: async (outcome) => {
       switch (outcome.kind) {
         case 'joined':
-          invitationSecret.forget();
+          invitationSecret.forget(secret);
           await onJoined(outcome.workspaceId);
           break;
         case 'signed-out':
@@ -230,7 +230,7 @@ function DeclineButton({
       setIsAsking(false);
       switch (outcome) {
         case 'declined':
-          invitationSecret.forget();
+          invitationSecret.forget(secret);
           onDeclined();
           break;
         case 'not-found':

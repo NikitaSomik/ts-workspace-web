@@ -92,6 +92,10 @@ class MonolithSession extends PlayedWorkspaces {
   /** The links in the letters, by their secret. */
   readonly invitationLinks = new Map<string, InvitationLink>();
   invitationLinksAnswer: 'served' | 'unavailable' = 'served';
+  /** What a link leads to is answered once this is settled. */
+  invitationLinksHeldUntil: Promise<void> = Promise.resolve();
+  /** How many times someone tried to accept. */
+  acceptances = 0;
   /** Accepting and declining are answered once this is settled. */
   invitationAnswersHeldUntil: Promise<void> = Promise.resolve();
   /** The places of the inviting workspace, taken by its members or not. */

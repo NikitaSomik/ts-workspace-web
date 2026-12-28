@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { jonas, playMonolith } from '../test/monolith';
-import { open, signInPage } from '../test/open';
+import { open, signIn, signInPage } from '../test/open';
 import { invitationOf } from '../test/played-invitations';
 import { workspaceOf } from '../test/played-workspaces';
 
@@ -320,9 +320,119 @@ test('an invitation is accepted once however often the button is pressed', async
   const button = await accept();
 
   await user.click(button);
+  await user.click(button);
 
   expect(button).toHaveAttribute('aria-disabled', 'true');
   expect(await decline()).toHaveAttribute('aria-disabled', 'true');
   answer.resolve();
   expect(await screen.findByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
+  expect(session.acceptances).toBe(1);
+});
+
+test('the page says that the invitation is loading, with the secret out of the address', async () => {
+  const session = playInvitation('signed-in');
+  const answer = Promise.withResolvers<void>();
+  session.invitationLinksHeldUntil = answer.promise;
+  const { address } = open(link);
+
+  expect(await screen.findByText('Loading…', {}, { timeout: 3000 })).toBeVisible();
+  expect(address()).toBe('/invitation');
+  answer.resolve();
+
+  expect(await invitation()).toBeVisible();
+});
+
+test('who comes back signed in is not shown the page of before', async () => {
+  const session = playInvitation('signed-out');
+  const { user, address } = open(link);
+  await user.click(await screen.findByRole('link', { name: 'Sign in' }));
+  await signInPage();
+  const answer = Promise.withResolvers<void>();
+  session.profileHeldUntil = answer.promise;
+
+  await user.type(screen.getByLabelText('Password'), 'correct-horse{Enter}');
+  await waitFor(() => {
+    expect(address()).toBe('/invitation');
+  });
+  expect(screen.queryByRole('link', { name: 'Create account' })).not.toBeInTheDocument();
+  answer.resolve();
+
+  expect(await accept()).toBeVisible();
+});
+
+test.each([
+  ['the email is taken', 'email-taken', 'Sign in with it'],
+  ['only the sign-in after it failed', 'accepted', undefined],
+] as const)('the email goes along to sign-in when %s', async (_, registration, follow) => {
+  const session = playInvitation('signed-out');
+  session.registration = registration;
+  session.signIn = 'unavailable';
+  const { user } = open(link);
+  await user.click(await screen.findByRole('link', { name: 'Create account' }));
+  await user.type(await screen.findByLabelText('Name'), 'Marta Müller');
+  await user.type(screen.getByLabelText('Password'), 'plum-anchor{Enter}');
+  if (follow !== undefined) {
+    await user.click(await screen.findByRole('link', { name: follow }));
+  }
+
+  await signInPage();
+  expect(screen.getByLabelText('Email')).toHaveValue('marta@example.com');
+});
+
+test('a browser that blocks storage still opens the invitation', async () => {
+  for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+    const blocked = vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+    onTestFinished(() => {
+      blocked.mockRestore();
+    });
+  }
+  playInvitation('signed-in');
+  const { user, address } = open(link);
+
+  await user.click(await accept());
+
+  expect(await screen.findByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
+  expect(address()).toBe(`/workspaces/${mobileTeam.id}/tasks`);
+});
+
+test('a late answer about an old link leaves the newer one kept', async () => {
+  const session = playInvitation('signed-in');
+  const answer = Promise.withResolvers<void>();
+  session.invitationLinksHeldUntil = answer.promise;
+  const { router } = open('/invitation#replaced');
+  await waitFor(() => {
+    expect(kept()).toEqual(['replaced']);
+  });
+  session.invitationLinksHeldUntil = Promise.resolve();
+
+  router.history.push(link);
+  await invitation();
+  answer.resolve();
+  await answer.promise;
+  await new Promise((resolve) => {
+    setTimeout(resolve, 50);
+  });
+
+  expect(kept()).toEqual([SECRET]);
+});
+
+test('the page follows who signs in and out in another tab', async () => {
+  const session = playInvitation('signed-out');
+  open(link);
+  await screen.findByRole('link', { name: 'Create account' });
+
+  const other = open('/sign-in');
+  await signIn(other.user);
+  expect(await accept()).toBeVisible();
+
+  session.access = 'expired';
+  session.refresh = 'expired';
+  const channel = new BroadcastChannel('session');
+  channel.postMessage('signed-out');
+  onTestFinished(() => {
+    channel.close();
+  });
+  expect(await screen.findByRole('link', { name: 'Create account' })).toBeVisible();
 });

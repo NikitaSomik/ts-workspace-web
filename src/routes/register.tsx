@@ -27,8 +27,12 @@ function Register() {
         queryClient.clear();
         router.history.replace(redirect ?? '/');
       }}
-      onRegistered={() => {
-        void router.navigate({ to: '/sign-in', search: { redirect, notice: 'registered' } });
+      onRegistered={(email) => {
+        void router.navigate({
+          to: '/sign-in',
+          search: { redirect, notice: 'registered' },
+          state: { email },
+        });
       }}
     />
   );

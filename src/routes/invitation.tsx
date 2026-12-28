@@ -13,22 +13,25 @@ export const Route = createFileRoute('/invitation')({
       throw redirect({ to: '/invitation', replace: true });
     }
   },
-  loader: async ({ context: { queryClient } }) => {
-    const secret = invitationSecret.read();
-    if (secret === undefined) {
-      return undefined;
-    }
-    const [invitation, user] = await Promise.all([
-      findInvitation(secret),
-      findSignedInUser(queryClient),
-    ]);
-    if (invitation === undefined) {
-      invitationSecret.forget();
-      return undefined;
-    }
-    return { secret, invitation, user };
+  loader: {
+    handler: async ({ context: { queryClient } }) => {
+      const secret = invitationSecret.read();
+      if (secret === undefined) {
+        return undefined;
+      }
+      const [invitation, user] = await Promise.all([
+        findInvitation(secret),
+        findSignedInUser(queryClient),
+      ]);
+      if (invitation === undefined) {
+        invitationSecret.forget(secret);
+        return undefined;
+      }
+      return { secret, invitation, user };
+    },
+    // Someone who comes back signed in is not shown the page of before.
+    staleReloadMode: 'blocking',
   },
-  // The user may come back as another one, or with a newer link.
   staleTime: 0,
   pendingComponent: Loading,
   component: Invitation,

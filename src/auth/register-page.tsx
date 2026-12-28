@@ -14,7 +14,7 @@ type RegisterPageProps = {
   /** What the email field starts with. */
   knownEmail: string;
   onSignedIn: () => void;
-  onRegistered: () => void;
+  onRegistered: (email: string) => void;
 };
 
 type Errors = { name?: ReactNode; email?: ReactNode; password?: ReactNode };
@@ -27,20 +27,24 @@ export function RegisterPage({ wayBack, knownEmail, onSignedIn, onRegistered }: 
 
   const attempt = useMutation({
     mutationFn: registerAndSignIn,
-    onSuccess: (outcome) => {
+    onSuccess: (outcome, { email: attemptedEmail }) => {
       switch (outcome.kind) {
         case 'signed-in':
           onSignedIn();
           break;
         case 'registered':
-          onRegistered();
+          onRegistered(attemptedEmail);
           break;
         case 'email-taken':
           setErrors({
             email: (
               <>
                 This email already has an account.{' '}
-                <Link to="/sign-in" search={{ redirect: wayBack }}>
+                <Link
+                  to="/sign-in"
+                  search={{ redirect: wayBack }}
+                  state={{ email: attemptedEmail }}
+                >
                   Sign in with it
                 </Link>
               </>

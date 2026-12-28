@@ -16,6 +16,8 @@ type Played = {
   workspaces: WorkspaceResource[];
   readonly invitationLinks: Map<string, InvitationLink>;
   invitationLinksAnswer: 'served' | 'unavailable';
+  invitationLinksHeldUntil: Promise<void>;
+  acceptances: number;
   invitationAnswersHeldUntil: Promise<void>;
   places: 'free' | 'taken';
 };
@@ -48,7 +50,8 @@ export function invitationLinkHandlers(
     });
 
   return [
-    post('/invitations/view', (link) => {
+    post('/invitations/view', async (link) => {
+      await played.invitationLinksHeldUntil;
       if (link === undefined) {
         return refusal(404);
       }
@@ -70,6 +73,7 @@ export function invitationLinkHandlers(
       return HttpResponse.json(body);
     }),
     post('/invitations/accept', async (link, token) => {
+      played.acceptances += 1;
       await played.invitationAnswersHeldUntil;
       const signedOut = refusedToSignedOut();
       if (signedOut !== undefined) {
