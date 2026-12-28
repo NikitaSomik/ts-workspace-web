@@ -44,10 +44,10 @@ Node and pnpm run on the host; `package.json` names pnpm's version and pnpm fetc
   types, format, TypeScript, Oxlint, Stylelint, unit and screen tests, no switched-off checks.
   The Stop hook runs it.
 - `make verify`: everything CI runs, with the audit, the build and the end-to-end tests. The
-  monolith must be running on `http://localhost` (its `run-workspace` skill starts it). Work
-  is done when this is green.
+  monolith must be running on `http://localhost` with Meet beside it (their `run-workspace` and
+  `run-meet` skills start them). Work is done when this is green.
 - `make fmt`: format the code.
-- `make contracts`: copy the monolith's OpenAPI file and generate the types.
+- `make contracts`: copy the monolith's and Meet's OpenAPI files and generate the types.
 - One test: `pnpm exec vitest run src/auth/signing-in.test.tsx -t 'leads back'`
 
 The router ships skills written for the installed version. Read the one that fits before a

@@ -30,6 +30,7 @@ with the alternatives that lost and what the choice costs.
 | How are members managed? | On one page: a role in the member's row, a question before a change that takes or gives much | [0016](docs/adr/0016-members-are-managed-on-one-page-and-a-role-that-takes-or-gives-much-is-asked-about.md) |
 | How are people invited? | From a panel that stays open for the next person; the invitations stand under the members | [0017](docs/adr/0017-invitations-are-kept-under-the-members-and-sent-from-a-panel-that-stays-open.md) |
 | How is an invitation answered? | On a page that needs no session; the link's secret leaves the address and stays in the tab | [0018](docs/adr/0018-the-secret-of-an-invitation-leaves-the-address-and-stays-in-the-tab.md) |
+| How are meetings found? | Those going on first, then those that ended; each has a page, where the call will open | [0019](docs/adr/0019-meetings-are-listed-by-whether-they-go-on-and-each-has-a-page.md) |
 
 The words are in the [glossary](GLOSSARY.md).
 
@@ -42,7 +43,9 @@ edited, given to someone and moved through its statuses, and an owner deletes it
 who did what to it and when. The members of a workspace: an owner changes their roles and removes
 them, invites people by email and looks after the invitations, and anyone but the only owner
 leaves. Whoever is invited opens the link from the letter, signs in or registers, and joins or
-declines.
+declines. The meetings of a workspace: whoever may host them starts one, with a name and a recording
+if they want, everyone sees those going on and those that ended, and who started one ends it.
+Joining is not here yet.
 
 ## Quick start
 
@@ -54,6 +57,9 @@ make install
 make dev
 ```
 
+For the meetings, [Meet](https://github.com/NikitaSomik/go-meet-service) runs beside
+the monolith, behind the same address; without it the rest works and the meetings do not answer.
+
 The app is on <http://localhost:5173>, and Vite sends `/api` to the monolith; `MONOLITH_URL`
 names another address. The letters it sends are in
 Mailpit, on <http://localhost:8025>; their links lead to `http://localhost`, so in development
@@ -64,7 +70,7 @@ the path and the fragment are opened on the app's own address.
 ```sh
 make verify-fast   # types, lint, format, unit and screen tests
 make browser       # once: the browser of the end-to-end tests
-make verify        # everything CI runs; needs the monolith
+make verify        # everything CI runs; needs the monolith and Meet
 ```
 
 The monolith allows ten registrations an hour from an address, and `make e2e` makes one each
@@ -74,5 +80,5 @@ time. When it answers "Too many attempts", clear its counters, in the monolith's
 docker compose exec app php bin/console cache:pool:clear cache.rate_limiter
 ```
 
-After a change of the monolith's API, `make contracts` copies its OpenAPI file and generates
-the types; `MONOLITH_REF` names a branch other than `main`.
+After a change of the monolith's or Meet's API, `make contracts` copies their OpenAPI files and
+generates the types; `MONOLITH_REF` and `MEET_REF` name a branch other than `main`.

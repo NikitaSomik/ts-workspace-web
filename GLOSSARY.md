@@ -41,8 +41,9 @@ _Avoid_: token, code
 What the user chose: light, dark, or the same as the device.
 _Avoid_: mode, colour scheme
 
-**Group (of tasks)**:
-The tasks of one status in the list, with a heading and the count of all of them.
+**Group (of tasks, of meetings)**:
+Those of one status in the list, with a heading and the count of all of them. The groups of
+meetings are called "Now" and "Ended" on screen.
 _Avoid_: section, column
 
 **Transition**:

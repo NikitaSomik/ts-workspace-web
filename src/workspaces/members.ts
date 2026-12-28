@@ -21,6 +21,10 @@ export const SOMEONE_GONE = 'Someone who left';
 
 export const nameOf = ({ name }: Member) => name ?? SOMEONE_GONE;
 
+/** Missing while the members are not loaded, and for someone who is not one of them. */
+export const memberName = (userId: string, members: Member[] | undefined): string | undefined =>
+  members?.find((member) => member.userId === userId)?.name;
+
 /** The monolith gives other members' roles, not their permissions. */
 const worksOnTasks = (role: Role) => role !== 'viewer';
 

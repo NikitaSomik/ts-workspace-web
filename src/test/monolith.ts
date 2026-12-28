@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { components } from '../api/generated/monolith';
 import { invitationLinkHandlers, type InvitationLink } from './played-invitation-links';
+import { meetingHandlers, PlayedMeet } from './played-meetings';
 import { PlayedWorkspaces, workspaceHandlers } from './played-workspaces';
 
 type Profile = components['schemas']['UserResponseSchema'];
@@ -100,6 +101,8 @@ class MonolithSession extends PlayedWorkspaces {
   invitationAnswersHeldUntil: Promise<void> = Promise.resolve();
   /** The places of the inviting workspace, taken by its members or not. */
   places: 'free' | 'taken' = 'free';
+  /** The service of meetings, which stands behind the same address and the same session. */
+  readonly meet = new PlayedMeet();
   readonly received: string[] = [];
   readonly signInBodies: unknown[] = [];
   readonly registrationBodies: unknown[] = [];
@@ -115,6 +118,9 @@ class MonolithSession extends PlayedWorkspaces {
         this.access === 'expired' ? HttpResponse.json(unauthorized, { status: 401 }) : undefined,
       ),
       ...invitationLinkHandlers(this, api, () =>
+        this.access === 'expired' ? HttpResponse.json(unauthorized, { status: 401 }) : undefined,
+      ),
+      ...meetingHandlers(this, api, () =>
         this.access === 'expired' ? HttpResponse.json(unauthorized, { status: 401 }) : undefined,
       ),
       http.get(api('/profile'), async () => {

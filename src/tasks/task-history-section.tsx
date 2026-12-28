@@ -1,17 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { profileQuery } from '../auth/profile';
+import { timeInWords } from '../ui/day';
 import { NotAnswering } from '../ui/not-answering';
-import { membersQuery, SOMEONE_GONE, type Member } from '../workspaces/members';
-import { assigneeName } from './assignee';
+import { memberName, membersQuery, SOMEONE_GONE } from '../workspaces/members';
+import { whoInWords, type Names } from '../workspaces/who';
 import { useToday } from './due';
 import { dayOf, dueInWords } from './due-date';
 import type { Task, TaskStatus } from './task';
 import { type Deed, type Happening, taskHistoryQuery } from './task-history';
 
 const SOMEONE = 'Someone';
-/** Who did it is not known while the members are not either. */
-const A_MEMBER = 'A member';
 
 export function TaskHistorySection({ task }: { task: Task }) {
   const headingId = useId();
@@ -44,8 +43,6 @@ export function TaskHistorySection({ task }: { task: Task }) {
   );
 }
 
-type Names = { userId: string | undefined; members: Member[] | undefined };
-
 function Lines({
   history,
   isLoading,
@@ -71,7 +68,8 @@ function Lines({
       {history.map(({ id, actorId, at, deed }) => (
         <li key={id} className="flex gap-3">
           <span className="flex-1 wrap-anywhere">
-            {whoInWords(actorId, names)} {deedInWords(deed, actorId, names, today)}
+            {actorId === undefined ? SOMEONE : whoInWords(actorId, names)}{' '}
+            {deedInWords(deed, actorId, names, today)}
           </span>{' '}
           <time dateTime={at.toISOString()} className="text-muted-foreground">
             {whenInWords(at, today)}
@@ -82,19 +80,6 @@ function Lines({
   );
 }
 
-function whoInWords(actorId: string | undefined, { userId, members }: Names): string {
-  if (actorId === undefined) {
-    return SOMEONE;
-  }
-  if (actorId === userId) {
-    return 'You';
-  }
-  if (members === undefined) {
-    return A_MEMBER;
-  }
-  return assigneeName(actorId, members) ?? SOMEONE_GONE;
-}
-
 function assigneeInWords(assigneeId: string, names: Names): string {
   if (assigneeId === names.userId) {
     return 'you';
@@ -102,7 +87,7 @@ function assigneeInWords(assigneeId: string, names: Names): string {
   if (names.members === undefined) {
     return 'a member';
   }
-  return assigneeName(assigneeId, names.members) ?? SOMEONE_GONE;
+  return memberName(assigneeId, names.members) ?? SOMEONE_GONE;
 }
 
 function deedInWords(deed: Deed, actorId: string | undefined, names: Names, today: string): string {
@@ -158,7 +143,7 @@ function movedInWords(from: TaskStatus, to: TaskStatus): string {
 /** Today by the time, this year by the day, and earlier with the year. */
 export function whenInWords(at: Date, today: string): string {
   if (dayOf(at) === today) {
-    return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(at);
+    return timeInWords(at);
   }
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
