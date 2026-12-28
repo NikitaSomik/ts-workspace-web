@@ -64,7 +64,7 @@ test('an owner sees who is invited, as what, by whom and what became of it', asy
   const jo = await row('jo@example.com');
   expect(jo).toHaveTextContent('Declined');
   expect(within(jo).queryByRole('button')).not.toBeInTheDocument();
-  const mueller = await row('MÜLLER@example.com');
+  const mueller = await row('müller@example.com');
   expect(mueller).toHaveTextContent('Invited by Someone who left');
   expect(mueller).toHaveTextContent('Expired Jan 4, 2027');
   expect(within(mueller).getAllByRole('button')).toHaveLength(1);
@@ -256,27 +256,32 @@ test('a cancellation that was not answered can be tried again', async () => {
   expect(await within(await section()).findByRole('status')).toHaveTextContent('is cancelled');
 });
 
-test.each(['Send again to anna@example.com', 'Cancel the invitation to anna@example.com'])(
-  'an invitation answered meanwhile is said so and goes (%s)',
-  async (button) => {
-    const { user, session } = await openInvitations();
-    session.invitations = [toHarbor({ email: 'anna@example.com', status: 'accepted' })];
+test.each([
+  [
+    'Send again to anna@example.com',
+    'The invitation to anna@example.com can’t be sent again: it was answered, cancelled or replaced by a newer one.',
+  ],
+  [
+    'Cancel the invitation to anna@example.com',
+    'The invitation to anna@example.com isn’t waiting any more.',
+  ],
+])('an invitation answered meanwhile is said so and goes (%s)', async (button, words) => {
+  const { user, session } = await openInvitations();
+  const pressed = await press('anna@example.com', button);
+  session.invitations = [toHarbor({ email: 'anna@example.com', status: 'accepted' })];
 
-    await user.click(await press('anna@example.com', button));
-    if (button.startsWith('Cancel')) {
-      await user.click(within(await question()).getByRole('button', { name: 'Cancel invitation' }));
-    }
+  await user.click(pressed);
+  if (button.startsWith('Cancel')) {
+    await user.click(within(await question()).getByRole('button', { name: 'Cancel invitation' }));
+  }
 
-    await noQuestion();
-    expect(await within(await section()).findByRole('alert')).toHaveTextContent(
-      'The invitation to anna@example.com isn’t waiting any more.',
-    );
-    expect(await within(await section()).findByText('Nobody is invited right now.')).toBeVisible();
-    await waitFor(() => {
-      expect(heading()).toHaveFocus();
-    });
-  },
-);
+  await noQuestion();
+  expect(await within(await section()).findByRole('alert')).toHaveTextContent(words);
+  expect(await within(await section()).findByText('Nobody is invited right now.')).toBeVisible();
+  await waitFor(() => {
+    expect(heading()).toHaveFocus();
+  });
+});
 
 test.each(['Send again to anna@example.com', 'Cancel the invitation to anna@example.com'])(
   'someone no longer an owner is told so, and the invitations go (%s)',
@@ -294,6 +299,7 @@ test.each(['Send again to anna@example.com', 'Cancel the invitation to anna@exam
       'You can no longer manage the members of this workspace.',
     );
     expect(screen.queryByRole('region', { name: 'Invitations' })).not.toBeInTheDocument();
+    expect(session.memberLists).toBe(2);
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Members' })).toHaveFocus();
     });
@@ -302,9 +308,10 @@ test.each(['Send again to anna@example.com', 'Cancel the invitation to anna@exam
 
 test('someone taken out of the workspace meanwhile finds it out of reach', async () => {
   const { user, session } = await openInvitations();
+  const pressed = await press('anna@example.com', 'Send again to anna@example.com');
   session.takeOutUser(harborStudio.id);
 
-  await user.click(await press('anna@example.com', 'Send again to anna@example.com'));
+  await user.click(pressed);
 
   expect(
     await screen.findByRole('heading', { name: 'This page isn’t here, or you can’t see it' }),
@@ -365,4 +372,55 @@ test('a cancellation that failed and was given up is asked about anew', async ()
   await user.click(cancel);
 
   expect(within(await question()).queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('an expired invitation to an address invited again says why it can’t be sent', async () => {
+  const { user, session } = await openInvitations((played) => {
+    played.invitations = [toHarbor({ email: 'anna@example.com', status: 'expired' })];
+  });
+  await user.click(await screen.findByRole('link', { name: 'Invite people' }));
+  await user.type(await screen.findByRole('textbox', { name: 'Email' }), 'anna@example.com{Enter}');
+  await waitFor(async () => {
+    expect(await within(await section()).findAllByRole('listitem')).toHaveLength(2);
+  });
+  const [, expired] = await within(await section()).findAllByRole('button', {
+    name: 'Send again to anna@example.com',
+  });
+  if (expired === undefined) {
+    throw new Error('The expired invitation has no button');
+  }
+
+  await user.click(expired);
+
+  expect(await within(await section()).findByRole('alert')).toHaveTextContent(
+    'can’t be sent again: it was answered, cancelled or replaced by a newer one.',
+  );
+  expect(session.invitations).toHaveLength(2);
+});
+
+test('a cancelled invitation goes before the list is answered again', async () => {
+  const { user, session } = await openInvitations();
+  await row('anna@example.com');
+  session.invitationsAnswer = 'unavailable';
+
+  await user.click(await press('anna@example.com', 'Cancel the invitation to anna@example.com'));
+  await user.click(within(await question()).getByRole('button', { name: 'Cancel invitation' }));
+
+  expect(await screen.findByText('The invitation to anna@example.com is cancelled.')).toBeVisible();
+  expect(within(await section()).queryByRole('listitem')).not.toBeInTheDocument();
+});
+
+test('a cancellation refused while the workspaces are not answered can be tried again', async () => {
+  const { user, session } = await openInvitations();
+  await row('anna@example.com');
+  session.invitations = [];
+  session.answers = 'unavailable';
+
+  await user.click(await press('anna@example.com', 'Cancel the invitation to anna@example.com'));
+  const asked = await question();
+  await user.click(within(asked).getByRole('button', { name: 'Cancel invitation' }));
+
+  expect(await within(asked).findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent(
+    UNAVAILABLE,
+  );
 });

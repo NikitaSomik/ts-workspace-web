@@ -10,14 +10,14 @@ import { NO_LONGER_MANAGES, ROLE_NAMES } from '../workspaces/words';
 import { forgetMayManageWorkspace, isStillMemberOf } from '../workspaces/workspaces';
 import { CancelInvitationButton } from './cancel-invitation-button';
 import { sendInvitationAgain, type SendingAgainOutcome } from './invitation-changes';
-import { invitationsQuery, type Invitation } from './invitation-list';
+import { forgetInvitation, invitationsQuery, type Invitation } from './invitation-list';
 import { whyNotSent } from './words';
 
 type InvitationRowProps = {
   workspaceId: string;
   invitation: Invitation;
-  /** For what is said when the row goes; with the row, unless it has gone already. */
-  onNews: (news: News | undefined, row: Element | null) => void;
+  /** What is said when the row goes, and the place that loses the focus with it. */
+  onNews: (news: News | undefined, from: Element | null) => void;
   onNoLongerManaging: (news: News, row: Element | null) => void;
 };
 
@@ -33,16 +33,10 @@ export function InvitationRow({
   const refreshInvitations = () =>
     queryClient.invalidateQueries({ queryKey: invitationsQuery(workspaceId).queryKey });
 
-  const explainGone = async () => {
-    // When it is the user who is gone, the page says so once the list of workspaces does.
-    if (await isStillMemberOf(queryClient, workspaceId)) {
-      // An invitation accepted meanwhile is a member now.
-      await queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId] });
-      onNews(
-        { kind: 'refused', words: `The invitation to ${email} isn’t waiting any more.` },
-        row.current,
-      );
-    }
+  const explainGone = async (words: string) => {
+    // An invitation accepted meanwhile is a member now.
+    await queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId] });
+    onNews({ kind: 'refused', words }, row.current);
   };
   const stopManaging = async () => {
     await forgetMayManageWorkspace(queryClient, workspaceId);
@@ -57,7 +51,12 @@ export function InvitationRow({
           await refreshInvitations();
           break;
         case 'not-found':
-          await explainGone();
+          // When it is the user who is gone, the page says so once the list of workspaces does.
+          if (await isStillMemberOf(queryClient, workspaceId)) {
+            await explainGone(
+              `The invitation to ${email} can’t be sent again: it was answered, cancelled or replaced by a newer one.`,
+            );
+          }
           break;
         case 'not-allowed':
           await stopManaging();
@@ -107,14 +106,16 @@ export function InvitationRow({
             onAsking={() => {
               onNews(undefined, row.current);
             }}
-            onCancelled={async () => {
-              await refreshInvitations();
+            onCancelled={() => {
+              forgetInvitation(queryClient, workspaceId, id);
+              void refreshInvitations();
+              // The question had the focus until now, so there is nothing else to take it from.
               onNews(
                 { kind: 'done', words: `The invitation to ${email} is cancelled.` },
-                row.current,
+                document.activeElement,
               );
             }}
-            onGone={explainGone}
+            onGone={() => explainGone(`The invitation to ${email} isn’t waiting any more.`)}
             onNoLongerManaging={stopManaging}
           />
         )}

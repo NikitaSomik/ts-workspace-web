@@ -17,6 +17,9 @@ const DEFAULT_PAGE_SIZE = 20;
 
 let lastInvitation = 0;
 
+/** Expired invitations whose email was invited again: listed, but never sent again. */
+const replaced = new Set<string>();
+
 type InvitationFacts = {
   email: string;
   workspaceId: string;
@@ -38,7 +41,7 @@ export function invitationOf({
     type: 'workspace_invitations',
     id: `02b3c82c-315a-7a11-9f00-${String(lastInvitation).padStart(12, '0')}`,
     attributes: {
-      email,
+      email: email.toLowerCase(),
       role,
       status,
       created_at: '2026-12-28T09:00:00+00:00',
@@ -159,6 +162,11 @@ export function invitationHandlers(
         }
         const { email, role } = await request.json();
         const data = invitationOf({ email, role, workspaceId: String(params['id']) });
+        for (const { id, attributes } of played.invitations) {
+          if (attributes.email === data.attributes.email && attributes.status === 'expired') {
+            replaced.add(id);
+          }
+        }
         played.invitations = [data, ...played.invitations];
         const body: Schemas['InvitationResponseSchema'] = { jsonapi, data };
         return HttpResponse.json(body, { status: 201 });
@@ -176,7 +184,11 @@ export function invitationHandlers(
         }
         const invitation = find(params['invitationId']);
         const status = invitation?.attributes.status;
-        if (invitation === undefined || (status !== 'waiting' && status !== 'expired')) {
+        if (
+          invitation === undefined ||
+          replaced.has(invitation.id) ||
+          (status !== 'waiting' && status !== 'expired')
+        ) {
           return refusal(404);
         }
         const data: InvitationResource = {

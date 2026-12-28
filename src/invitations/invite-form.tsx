@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '#components/ui/button';
 import { useAskBeforeLeaving } from '../ui/ask-before-leaving';
-import { useFirstControl } from '../ui/focus';
+import { moveFocus, useFirstControl } from '../ui/focus';
 import { Form } from '../ui/form';
 import { Notice } from '../ui/message';
 import { SelectField } from '../ui/select-field';
@@ -10,7 +10,7 @@ import { TextField } from '../ui/text-field';
 import { UNAVAILABLE, whyNotEmail } from '../ui/words';
 import type { Role } from '../workspaces/members';
 import { NO_LONGER_MANAGES, ROLE_NAMES } from '../workspaces/words';
-import { askForWorkspacesAgain, forgetMayManageWorkspace } from '../workspaces/workspaces';
+import { forgetMayManageWorkspace, isStillMemberOf } from '../workspaces/workspaces';
 import { invite, type InvitingOutcome, type NewInvitation } from './invitation-changes';
 import { whyNotSent } from './words';
 
@@ -30,6 +30,7 @@ export function InviteForm({ workspaceId }: { workspaceId: string }) {
   const [role, setRole] = useState<Role>('member');
   const [errors, setErrors] = useState<{ email?: string | undefined }>({});
   const emailField = useFirstControl<HTMLInputElement>();
+  const submitButton = useRef<HTMLButtonElement>(null);
   const queryClient = useQueryClient();
   const inviting = useMutation({
     mutationFn: (invitation: NewInvitation) => invite(workspaceId, invitation),
@@ -45,7 +46,8 @@ export function InviteForm({ workspaceId }: { workspaceId: string }) {
           await forgetMayManageWorkspace(queryClient, workspaceId);
           break;
         case 'not-found':
-          askForWorkspacesAgain(queryClient);
+          // The page says so once the list of workspaces does.
+          await isStillMemberOf(queryClient, workspaceId);
           break;
         case 'invalid':
         case 'full':
@@ -71,7 +73,9 @@ export function InviteForm({ workspaceId }: { workspaceId: string }) {
         if (outcome.kind === 'invited') {
           if (!leaving.letGo()) {
             setEmail('');
-            emailField.current?.focus();
+            if (emailField.current !== null) {
+              moveFocus({ to: emailField.current, from: submitButton.current });
+            }
           }
         } else {
           setErrors({ email: whyNotThisAddress(outcome) });
@@ -98,6 +102,7 @@ export function InviteForm({ workspaceId }: { workspaceId: string }) {
           autoComplete="off"
           value={email}
           onChange={setEmail}
+          isReadOnly={inviting.isPending}
           error={errors.email}
         />
         <SelectField
@@ -108,7 +113,12 @@ export function InviteForm({ workspaceId }: { workspaceId: string }) {
           onChange={setRole}
           hint={WHAT_A_ROLE_DOES[role]}
         />
-        <Button type="submit" className="self-start" disabled={inviting.isPending}>
+        <Button
+          ref={submitButton}
+          type="submit"
+          className="self-start"
+          disabled={inviting.isPending}
+        >
           Send invitation
         </Button>
       </Form>
@@ -148,11 +158,12 @@ function whyRefused(hasFailed: boolean, outcome: InvitingOutcome | undefined): s
       return whyNotSent(outcome);
     case 'not-allowed':
       return NO_LONGER_MANAGES;
+    case 'not-found':
+      return UNAVAILABLE;
     case 'invited':
     case 'invalid':
     case 'already-member':
     case 'already-invited':
-    case 'not-found':
     case undefined:
       return undefined;
   }

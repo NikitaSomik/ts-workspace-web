@@ -70,6 +70,8 @@ export async function forgetMayManageWorkspace(queryClient: QueryClient, workspa
     ),
   );
   await queryClient.invalidateQueries({ queryKey: workspacesQuery.queryKey, exact: true });
+  // Its members say what the user is now.
+  await queryClient.invalidateQueries({ queryKey: [...workspacesQuery.queryKey, workspaceId] });
 }
 
 const withoutManaging = (workspace: Workspace): Workspace => ({

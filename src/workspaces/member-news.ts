@@ -21,7 +21,6 @@ export function useRefusedMemberChange(
     switch (refusal) {
       case 'not-allowed':
         await forgetMayManageWorkspace(queryClient, workspaceId);
-        await refreshMembers();
         say(NO_LONGER_MANAGES);
         break;
       case 'not-found':

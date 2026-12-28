@@ -1,4 +1,4 @@
-import { infiniteQueryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, type QueryClient } from '@tanstack/react-query';
 import { monolith } from '../api/client';
 import { documentOf } from '../api/document-of';
 import type { components } from '../api/generated/monolith';
@@ -43,6 +43,22 @@ export const invitationsQuery = (workspaceId: string) =>
       total: pages.at(-1)?.page.total ?? 0,
     }),
   });
+
+/** Takes a cancelled invitation off the list, whether or not the list is answered again. */
+export function forgetInvitation(queryClient: QueryClient, workspaceId: string, id: string) {
+  queryClient.setQueryData(
+    invitationsQuery(workspaceId).queryKey,
+    (kept) => kept && { ...kept, pages: kept.pages.map((page) => without(page, id)) },
+  );
+}
+
+type InvitationPage = { invitations: Invitation[]; page: { total: number } };
+
+const without = <Page extends InvitationPage>(page: Page, id: string): Page => ({
+  ...page,
+  invitations: page.invitations.filter((invitation) => invitation.id !== id),
+  page: { ...page.page, total: page.page.total - 1 },
+});
 
 function invitationFrom({
   id,

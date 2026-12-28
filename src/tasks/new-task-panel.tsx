@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
+import { useOnceAllowed } from '../ui/once-allowed';
 import { PanelTitle } from '../ui/page-title';
 import { Panel } from '../ui/panel';
 import { besideTasks } from './beside-tasks';
@@ -13,12 +14,7 @@ export const NEW_TASK_LINK_ID = 'new-task';
 const EMPTY = { title: '', description: undefined, dueDate: undefined };
 
 export function NewTaskPanel({ workspaceId }: { workspaceId: string }) {
-  const mayWorkOnTasks = useMayWorkOnTasks(workspaceId);
-  // A right taken away while the user types does not take what they typed with it.
-  const [wasAllowed, setWasAllowed] = useState(mayWorkOnTasks);
-  if (mayWorkOnTasks && !wasAllowed) {
-    setWasAllowed(true);
-  }
+  const wasAllowed = useOnceAllowed(useMayWorkOnTasks(workspaceId));
   const navigate = useNavigate();
   const panel = useRef<HTMLElement>(null);
 

@@ -42,10 +42,10 @@ export function InvitationsSection({ workspaceId, onNoLongerManaging }: Invitati
                 key={invitation.id}
                 workspaceId={workspaceId}
                 invitation={invitation}
-                onNews={(latest, row) => {
+                onNews={(latest, from) => {
                   setNews(latest);
                   if (latest !== undefined && heading.current !== null) {
-                    moveFocus({ to: heading.current, from: row });
+                    moveFocus({ to: heading.current, from });
                   }
                 }}
                 onNoLongerManaging={onNoLongerManaging}

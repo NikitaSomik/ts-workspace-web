@@ -2,7 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { playMonolith } from '../test/monolith';
 import { open } from '../test/open';
-import { harborStudio } from '../test/played-workspaces';
+import { invitationOf } from '../test/played-invitations';
+import { harborStudio, memberOf } from '../test/played-workspaces';
 
 const membersAddress = `/workspaces/${harborStudio.id}/members`;
 const formAddress = `${membersAddress}/invite`;
@@ -33,7 +34,7 @@ test('an owner invites one person after another beside the list', async () => {
   expect(await within(await form()).findByRole('status')).toHaveTextContent(
     'Invitation sent to MÜLLER@example.com.',
   );
-  expect(await within(await invitations()).findByText('MÜLLER@example.com')).toBeVisible();
+  expect(await within(await invitations()).findByText('müller@example.com')).toBeVisible();
   expect(await emailField()).toHaveValue('');
   expect(await emailField()).toHaveFocus();
   expect(roleField()).toHaveDisplayValue('Viewer');
@@ -43,7 +44,7 @@ test('an owner invites one person after another beside the list', async () => {
   expect(await within(await invitations()).findByText('anna@example.com')).toBeVisible();
   expect(session.invitations.map(({ attributes: { email, role } }) => ({ email, role }))).toEqual([
     { email: 'anna@example.com', role: 'viewer' },
-    { email: 'MÜLLER@example.com', role: 'viewer' },
+    { email: 'müller@example.com', role: 'viewer' },
   ]);
 });
 
@@ -164,6 +165,7 @@ test('someone no longer an owner is told so, and what was typed stays', async ()
     expect(screen.queryByRole('link', { name: 'Invite people' })).not.toBeInTheDocument();
   });
   expect(screen.queryByRole('region', { name: 'Invitations' })).not.toBeInTheDocument();
+  expect(session.memberLists).toBe(2);
   expect(await emailField()).toHaveValue('anna@example.com');
 });
 
@@ -250,4 +252,54 @@ test('who leaves while the invitation is being sent finds it in the list', async
     expect(address()).toBe(membersAddress);
   });
   expect(await within(await invitations()).findByText('anna@example.com')).toBeVisible();
+});
+
+test('who is in the workspace or invited already shows beside the refused form', async () => {
+  const session = playMonolith('signed-in');
+  const { user } = open(formAddress);
+  await user.type(await emailField(), 'anna@example.com');
+  await within(await invitations()).findByText('Nobody is invited right now.');
+  session.sendingRefusal = 'already-member';
+  session.members = [...session.members, memberOf(harborStudio.id, '9', 'Anna Lindqvist')];
+
+  await user.click(send());
+  expect(await screen.findByText('Anna Lindqvist')).toBeVisible();
+
+  session.sendingRefusal = 'already-invited';
+  session.invitations = [invitationOf({ email: 'anna@example.com', workspaceId: harborStudio.id })];
+  await user.click(send());
+  expect(await within(await invitations()).findByText('anna@example.com')).toBeVisible();
+});
+
+test('the email stays as it was sent until the answer, and the focus where the user went', async () => {
+  const session = playMonolith('signed-in');
+  const answer = Promise.withResolvers<void>();
+  session.changesHeldUntil = answer.promise;
+  const { user } = open(formAddress);
+  await user.type(await emailField(), 'anna@example.com{Enter}');
+
+  await user.type(await emailField(), 'jo');
+  expect(await emailField()).toHaveValue('anna@example.com');
+  await user.click(roleField());
+  answer.resolve();
+
+  await waitFor(async () => {
+    expect(await emailField()).toHaveValue('');
+  });
+  expect(roleField()).toHaveFocus();
+});
+
+test('an invitation refused while the workspaces are not answered can be sent again', async () => {
+  const session = playMonolith('signed-in');
+  const { user } = open(formAddress);
+  await user.type(await emailField(), 'anna@example.com');
+  session.takeOutUser(harborStudio.id);
+  session.answers = 'unavailable';
+
+  await user.click(send());
+
+  expect(await within(await form()).findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent(
+    'Workspace isn’t answering. Try again.',
+  );
+  expect(await emailField()).toHaveValue('anna@example.com');
 });

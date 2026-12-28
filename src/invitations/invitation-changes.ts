@@ -122,7 +122,7 @@ export async function cancelInvitation({
 }
 
 /** Reads the refusals that a new invitation and one sent again share. */
-export function refusalOf(
+function refusalOf(
   document: RefusedSending | undefined,
   response: Response,
 ): SendingRefusal | { kind: 'not-allowed' } {
