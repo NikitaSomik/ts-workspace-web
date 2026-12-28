@@ -1,6 +1,6 @@
 const KEY = 'invitation';
 
-/** Where a browser that blocks the site's storage leaves the secret: until a reload. */
+/** The secret that the site's storage did not take, blocked or full: kept until a reload. */
 let keptInMemory: string | undefined;
 
 /**
@@ -11,15 +11,19 @@ export const invitationSecret = {
   keep: (secret: string) => {
     try {
       sessionStorage.setItem(KEY, secret);
+      keptInMemory = undefined;
     } catch {
       keptInMemory = secret;
     }
   },
   read: (): string | undefined => {
-    try {
-      return sessionStorage.getItem(KEY) ?? keptInMemory;
-    } catch {
+    if (keptInMemory !== undefined) {
       return keptInMemory;
+    }
+    try {
+      return sessionStorage.getItem(KEY) ?? undefined;
+    } catch {
+      return undefined;
     }
   },
   /** Done with this one; a newer link may have been opened in the tab since. */

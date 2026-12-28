@@ -295,6 +295,28 @@ test.each(['Accept', 'Decline'])('an invitation gone meanwhile is said so (%s)',
   expect(kept()).toEqual([]);
 });
 
+test('a link that no longer works says so even when who is signed in is not answered', async () => {
+  const session = playMonolith('signed-in');
+  session.profile = 'unavailable';
+  open(link);
+
+  expect(await deadLink()).toBeVisible();
+  expect(kept()).toEqual([]);
+});
+
+test('an invitation is not shown until it is known who is signed in', async () => {
+  const session = playInvitation('signed-in');
+  session.profile = 'unavailable';
+  const { user } = open(link);
+  const retry = await screen.findByRole('button', { name: 'Try again' }, { timeout: 5000 });
+  expect(kept()).toEqual([SECRET]);
+
+  session.profile = 'served';
+  await user.click(retry);
+
+  expect(await accept()).toBeVisible();
+}, 10_000);
+
 test('a newer link opened in the same tab starts the page anew', async () => {
   const session = playInvitation('signed-in');
   const { user, router } = open(link);
@@ -395,6 +417,29 @@ test('a browser that blocks storage still opens the invitation', async () => {
 
   expect(await screen.findByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
   expect(address()).toBe(`/workspaces/${mobileTeam.id}/tasks`);
+});
+
+test('a link opened when the storage is full wins over the one kept before', async () => {
+  const session = playInvitation('signed-in');
+  session.invitationLinks.set('older', {
+    workspace: workspaceOf(4, 'Design team'),
+    invitation: invitationOf({ email: 'marta@example.com', workspaceId: mobileTeam.id }),
+  });
+  const { user, router } = open('/invitation#older');
+  await screen.findByRole('heading', { name: 'Join Design team' });
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError');
+  });
+  onTestFinished(() => {
+    full.mockRestore();
+  });
+
+  router.history.push(link);
+
+  expect(await invitation()).toBeVisible();
+  await user.click(await accept());
+  expect(await screen.findByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
+  expect(kept()).toEqual([]);
 });
 
 test('a late answer about an old link leaves the newer one kept', async () => {

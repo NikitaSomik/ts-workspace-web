@@ -19,15 +19,12 @@ export const Route = createFileRoute('/invitation')({
       if (secret === undefined) {
         return undefined;
       }
-      const [invitation, user] = await Promise.all([
-        findInvitation(secret),
-        findSignedInUser(queryClient),
-      ]);
+      const invitation = await findInvitation(secret);
       if (invitation === undefined) {
         invitationSecret.forget(secret);
         return undefined;
       }
-      return { secret, invitation, user };
+      return { secret, invitation, user: await findSignedInUser(queryClient) };
     },
     // Someone who comes back signed in is not shown the page of before.
     staleReloadMode: 'blocking',
