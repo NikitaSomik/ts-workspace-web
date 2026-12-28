@@ -63,6 +63,14 @@ export function focusPageTitle() {
   document.querySelector('h1')?.focus({ preventScroll: true });
 }
 
+/** For an answer whose place on the page goes away, unless the user has gone on from there. */
+export function focusPageTitleFrom(place: Element) {
+  const heading = document.querySelector('h1');
+  if (heading !== null) {
+    moveFocus({ to: heading, from: place });
+  }
+}
+
 function tabTitle(title: string): string {
   return `${title} · Workspace`;
 }

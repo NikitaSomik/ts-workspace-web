@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { CircleUserIcon, ListTodoIcon } from 'lucide-react';
+import { CircleUserIcon, ListTodoIcon, UsersIcon } from 'lucide-react';
 
 const LINK =
   'flex h-9 items-center gap-2 rounded-xl px-2 hover:bg-accent pointer-coarse:h-11 aria-[current]:bg-accent aria-[current]:font-semibold max-md:h-11 max-md:flex-1 max-md:justify-center max-md:px-1';
@@ -32,6 +32,10 @@ export function WorkspaceNav({ workspaceId, showsOwnTasks }: WorkspaceNavProps) 
       >
         <ListTodoIcon className="size-4" />
         Tasks
+      </Link>
+      <Link to="/workspaces/$workspaceId/members" params={params} className={LINK}>
+        <UsersIcon className="size-4" />
+        Members
       </Link>
     </nav>
   );

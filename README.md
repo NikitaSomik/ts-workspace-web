@@ -27,6 +27,7 @@ with the alternatives that lost and what the choice costs.
 | How is a task deleted? | By an owner, after a question; one already gone counts as deleted | [0013](docs/adr/0013-a-task-is-deleted-after-a-question-and-one-already-gone-counts-as-deleted.md) |
 | Where is a workspace created? | On a page of its own, from the workspace menu or the list | [0014](docs/adr/0014-a-workspace-is-created-on-a-page-of-its-own-from-the-workspace-menu.md) |
 | What does a task's history show? | Who did what and when, the latest first, in words of actions rather than fields | [0015](docs/adr/0015-a-tasks-history-tells-what-was-done-not-which-field-changed.md) |
+| How are members managed? | On one page: a role in the member's row, a question before a change that takes or gives much | [0016](docs/adr/0016-members-are-managed-on-one-page-and-a-role-that-takes-or-gives-much-is-asked-about.md) |
 
 The words are in the [glossary](GLOSSARY.md).
 
@@ -36,7 +37,8 @@ Registration, signing in and out, a new password through a letter, the refresh o
 session, and the choice of a theme. Workspaces with a menu between them, from which a new one is
 created, and their tasks: the list by status, a search, a filter by assignee; a task is created,
 edited, given to someone and moved through its statuses, and an owner deletes it; its panel shows
-who did what to it and when.
+who did what to it and when. The members of a workspace: an owner changes their roles and removes
+them, and anyone but the only owner leaves.
 
 ## Quick start
 

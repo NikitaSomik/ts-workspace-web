@@ -63,6 +63,9 @@ export function memberOf(
 /** Whose session the played monolith keeps, and so whose changes its audit log records. */
 const MARTA = '7';
 
+/** What the monolith shows of the email to an owner, and to everyone their own. */
+const EMAILS: Record<string, string> = { '7': 'marta@example.com', '8': 'jonas@example.com' };
+
 let lastEntry = 0;
 
 /** An entry of a task's audit log, as the monolith writes it: by Marta, unless said otherwise. */
@@ -174,7 +177,7 @@ export function taskOf(facts: TaskFacts): TaskResource {
 export class PlayedWorkspaces {
   workspaces = [harborStudio, personal];
   members = [
-    memberOf(harborStudio.id, '7', 'Marta Müller'),
+    memberOf(harborStudio.id, '7', 'Marta Müller', 'owner'),
     memberOf(harborStudio.id, '8', 'Jonas Weiß'),
   ];
   tasks: TaskResource[] = [];
@@ -184,9 +187,13 @@ export class PlayedWorkspaces {
   /** Audit logs are answered once this is settled. */
   auditLogsHeldUntil: Promise<void> = Promise.resolve();
   answers: 'served' | 'unavailable' = 'served';
+  /** The list of workspaces is answered once this is settled, as it was when asked for. */
+  workspacesHeldUntil: Promise<void> = Promise.resolve();
   membersAnswer: 'served' | 'unavailable' = 'served';
   /** Members are answered once this is settled. */
   membersHeldUntil: Promise<void> = Promise.resolve();
+  /** How many times the members were asked for. */
+  memberLists = 0;
   taskAnswer: 'served' | 'unavailable' = 'served';
   /** The status whose tasks are answered with a failure. */
   failingStatus: TaskStatus | undefined;
@@ -211,6 +218,18 @@ export class PlayedWorkspaces {
   /** What someone else does to the task meanwhile. */
   change(taskId: string, facts: Partial<TaskFacts>) {
     this.tasks = this.tasks.map((task) => (task.id === taskId ? changed(task, facts) : task));
+  }
+
+  /** What someone else does to the member meanwhile. */
+  takeOut(userId: string) {
+    this.members = this.members.filter(
+      ({ relationships }) => relationships.user.data.id !== userId,
+    );
+  }
+
+  /** What an owner does to the user meanwhile: the workspace is out of their reach. */
+  takeOutUser(workspaceId: string) {
+    this.workspaces = this.workspaces.filter(({ id }) => id !== workspaceId);
   }
 
   /** What an owner does to the user meanwhile. */
@@ -267,12 +286,13 @@ export function workspaceHandlers(
   const isMember = (id: unknown) => played.workspaces.some((workspace) => workspace.id === id);
 
   return [
-    http.get(api('/workspaces'), () => {
+    http.get(api('/workspaces'), async () => {
       const body: Schemas['WorkspaceCollectionResponseSchema'] = {
         jsonapi,
         links: { self: '/api/v1/workspaces' },
         data: played.workspaces,
       };
+      await played.workspacesHeldUntil;
       return refused() ?? HttpResponse.json(body);
     }),
     http.post<PathParams, Schemas['WorkspaceDTO']>(api('/workspaces'), async ({ request }) => {
@@ -317,13 +337,18 @@ export function workspaceHandlers(
       return HttpResponse.json(body, { status: 201, headers: { Location: data.links.self } });
     }),
     http.get(api('/workspaces/:id/members'), async ({ params }) => {
+      played.memberLists += 1;
       await played.membersHeldUntil;
       if (played.membersAnswer === 'unavailable') {
         return unavailable();
       }
-      const data = played.members.filter(
-        ({ relationships }) => relationships.workspace.data.id === params['id'],
-      );
+      const manages = managesWorkspace(played, params['id']);
+      const data = played.members
+        .filter(({ relationships }) => relationships.workspace.data.id === params['id'])
+        .map((member) => {
+          const userId = member.relationships.user.data.id;
+          return manages || userId === MARTA ? withEmail(member, EMAILS[userId]) : member;
+        });
       const body: Schemas['MemberCollectionResponseSchema'] = {
         jsonapi,
         links: { self: `/api/v1/workspaces/${String(params['id'])}/members` },
@@ -414,6 +439,17 @@ export function workspaceHandlers(
     ...changeHandlers(played, api, refused),
   ];
 }
+
+const withEmail = (member: MemberResource, email: string | undefined): MemberResource => ({
+  ...member,
+  attributes: { ...member.attributes, ...(email !== undefined && { email }) },
+});
+
+const managesWorkspace = (played: PlayedWorkspaces, workspaceId: unknown) =>
+  played.workspaces.some(
+    ({ id, attributes }) =>
+      id === workspaceId && attributes.permissions.includes('manage_workspace'),
+  );
 
 const refusal = (status: 403 | 404 | 409) =>
   HttpResponse.json({ jsonapi, errors: [{ status: String(status) }] }, { status });
@@ -566,6 +602,7 @@ function changeHandlers(
         Promise.resolve(isFinished(task) ? refusal(409) : withAssignee(task, null)),
       ),
     ),
+    ...memberChangeHandlers(played, api, refusedAsAny),
     transition('start'),
     transition('submit_for_review'),
     transition('complete'),
@@ -583,6 +620,99 @@ function changeHandlers(
         move(task, 'cancel', { cancellationReason: (await request.json()).reason }),
       ),
     ),
+  ];
+}
+
+function memberChangeHandlers(
+  played: PlayedWorkspaces,
+  api: (path: string) => string,
+  refusedAsAny: (request: Request) => Promise<Response | undefined>,
+): HttpHandler[] {
+  const find = (workspaceId: unknown, userId: unknown) =>
+    played.members.find(
+      ({ relationships }) =>
+        relationships.workspace.data.id === workspaceId && relationships.user.data.id === userId,
+    );
+  const isLastOwner = (workspaceId: unknown, userId: unknown) =>
+    played.members
+      .filter(({ relationships }) => relationships.workspace.data.id === workspaceId)
+      .every(
+        ({ attributes, relationships }) =>
+          attributes.role !== 'owner' || relationships.user.data.id === userId,
+      );
+  const refusedToManage = async (request: Request, params: PathParams) => {
+    const answer = await refusedAsAny(request);
+    if (answer !== undefined) {
+      return answer;
+    }
+    if (!played.workspaces.some(({ id }) => id === params['id'])) {
+      return refusal(404);
+    }
+    if (!managesWorkspace(played, params['id'])) {
+      return refusal(403);
+    }
+    return find(params['id'], params['userId']) === undefined ? refusal(404) : undefined;
+  };
+  const unassignTasksOf = (workspaceId: unknown, userId: unknown) => {
+    played.tasks = played.tasks.map((task) =>
+      task.relationships.workspace.data.id === workspaceId &&
+      task.relationships.assignee.data?.id === userId &&
+      !isFinished(task)
+        ? withAssignee(task, null)
+        : task,
+    );
+  };
+
+  return [
+    http.put<PathParams, Schemas['ChangeMemberRoleDTO']>(
+      api('/workspaces/:id/members/:userId'),
+      async ({ params, request }) => {
+        const answer = await refusedToManage(request, params);
+        const member = find(params['id'], params['userId']);
+        if (answer !== undefined || member === undefined) {
+          return answer ?? refusal(404);
+        }
+        const { role } = await request.json();
+        if (role !== 'owner' && isLastOwner(params['id'], params['userId'])) {
+          return refusal(409);
+        }
+        const data = { ...member, attributes: { ...member.attributes, role } };
+        played.members = played.members.map((kept) => (kept === member ? data : kept));
+        if (role === 'viewer') {
+          unassignTasksOf(params['id'], params['userId']);
+        }
+        const body: Schemas['MemberResponseSchema'] = { jsonapi, data };
+        return HttpResponse.json(body);
+      },
+    ),
+    http.delete(api('/workspaces/:id/members/:userId'), async ({ params, request }) => {
+      const answer = await refusedToManage(request, params);
+      if (answer !== undefined) {
+        return answer;
+      }
+      if (params['userId'] === MARTA) {
+        return refusal(409);
+      }
+      played.members = played.members.filter(
+        (member) => member !== find(params['id'], params['userId']),
+      );
+      unassignTasksOf(params['id'], params['userId']);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post(api('/workspaces/:id/leave'), async ({ params, request }) => {
+      const answer = await refusedAsAny(request);
+      if (answer !== undefined) {
+        return answer;
+      }
+      if (!played.workspaces.some(({ id }) => id === params['id'])) {
+        return refusal(404);
+      }
+      if (isLastOwner(params['id'], MARTA)) {
+        return refusal(409);
+      }
+      played.takeOutUser(String(params['id']));
+      return new HttpResponse(null, { status: 204 });
+    }),
   ];
 }
 
