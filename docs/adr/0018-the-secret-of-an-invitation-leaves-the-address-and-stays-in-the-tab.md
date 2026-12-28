@@ -44,5 +44,8 @@ invitation they came for.
   itself is out of its reach ([0005](0005-an-expired-session-is-refreshed-once-and-the-request-is-repeated.md)).
 - Another tab does not know the secret. Someone who sets a forgotten password from a letter opens
   the invitation from its own letter again.
-- The page is loaded by its route, not by a query of the component: the invitation and who is
-  signed in are asked for together, each time it opens.
+- The route's loader asks for the invitation and for who is signed in, each time the page opens
+  and when someone signs in or out in another tab. The invitation is not a query, an exception to
+  [0003](0003-tanstack-query-holds-the-servers-answers-and-the-url-what-the-user-looks-at.md): the
+  secret would be its key, and nothing else reads the answer.
+- A browser that blocks storage keeps the secret in memory, and a reload loses it.
