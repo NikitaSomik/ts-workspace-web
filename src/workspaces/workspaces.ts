@@ -49,6 +49,11 @@ export function useMayDeleteTasks(workspaceId: string): boolean {
   return useHasPermission(workspaceId, 'delete_tasks');
 }
 
+/** Whether the user may change who is in the workspace, and as what. */
+export function useMayManageWorkspace(workspaceId: string): boolean {
+  return useHasPermission(workspaceId, 'manage_workspace');
+}
+
 function useHasPermission(workspaceId: string, permission: Permission): boolean {
   const { data: workspaces } = useSuspenseQuery(workspacesQuery);
   const workspace = workspaces.find(({ id }) => id === workspaceId);

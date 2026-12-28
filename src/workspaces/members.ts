@@ -1,9 +1,36 @@
 import { queryOptions } from '@tanstack/react-query';
 import { monolith } from '../api/client';
 import { documentOf } from '../api/document-of';
+import type { components } from '../api/generated/monolith';
 
-/** `name` is missing when the account is gone. */
-export type Member = { userId: string; name: string | undefined; canWorkOnTasks: boolean };
+export type Role = components['schemas']['WorkspaceRole'];
+
+export type Member = {
+  userId: string;
+  /** Missing when the account is gone. */
+  name: string | undefined;
+  /** Shown to those who manage the workspace, and to everyone their own. */
+  email: string | undefined;
+  role: Role;
+  joinedAt: Date;
+  canWorkOnTasks: boolean;
+};
+
+export const SOMEONE_GONE = 'Someone who left';
+
+export const nameOf = ({ name }: Member) => name ?? SOMEONE_GONE;
+
+/** The monolith gives other members' roles, not their permissions. */
+const worksOnTasks = (role: Role) => role !== 'viewer';
+
+const inRole = (member: Member, role: Role): Member => ({
+  ...member,
+  role,
+  canWorkOnTasks: worksOnTasks(role),
+});
+
+export const withRole = (members: Member[], userId: string, role: Role): Member[] =>
+  members.map((member) => (member.userId === userId ? inRole(member, role) : member));
 
 export const membersQuery = (workspaceId: string) =>
   queryOptions({
@@ -18,8 +45,10 @@ export const membersQuery = (workspaceId: string) =>
       return data.map(({ attributes, relationships }) => ({
         userId: relationships.user.data.id,
         name: attributes.name,
-        // The monolith gives other members' roles, not their permissions.
-        canWorkOnTasks: attributes.role !== 'viewer',
+        email: attributes.email,
+        joinedAt: new Date(attributes.joined_at),
+        role: attributes.role,
+        canWorkOnTasks: worksOnTasks(attributes.role),
       }));
     },
   });
