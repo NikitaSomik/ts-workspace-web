@@ -33,6 +33,14 @@ export async function isMemberOf(queryClient: QueryClient, workspaceId: string):
   return isListed(await queryClient.fetchQuery({ ...workspacesQuery, staleTime: 0 }));
 }
 
+/** For a list in the workspace that answered 404: the page learns that the user is out from here. */
+export function askForWorkspacesAgain(queryClient: QueryClient) {
+  void queryClient.invalidateQueries(
+    { queryKey: workspacesQuery.queryKey, exact: true },
+    { cancelRefetch: false },
+  );
+}
+
 /** Whether the user is a member now, as the monolith answers anew. */
 export async function isStillMemberOf(queryClient: QueryClient, workspaceId: string) {
   const workspaces = await queryClient.fetchQuery({ ...workspacesQuery, staleTime: 0 });
@@ -53,6 +61,20 @@ export function useMayDeleteTasks(workspaceId: string): boolean {
 export function useMayManageWorkspace(workspaceId: string): boolean {
   return useHasPermission(workspaceId, 'manage_workspace');
 }
+
+/** What the monolith has just refused is not offered again, whether or not the list is answered. */
+export function forgetMayManageWorkspace(queryClient: QueryClient, workspaceId: string) {
+  queryClient.setQueryData(workspacesQuery.queryKey, (workspaces) =>
+    workspaces?.map((workspace) =>
+      workspace.id === workspaceId ? withoutManaging(workspace) : workspace,
+    ),
+  );
+}
+
+const withoutManaging = (workspace: Workspace): Workspace => ({
+  ...workspace,
+  permissions: workspace.permissions.filter((permission) => permission !== 'manage_workspace'),
+});
 
 function useHasPermission(workspaceId: string, permission: Permission): boolean {
   const { data: workspaces } = useSuspenseQuery(workspacesQuery);

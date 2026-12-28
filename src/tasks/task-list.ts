@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
 import { monolith } from '../api/client';
 import { documentOf } from '../api/document-of';
-import { workspacesQuery } from '../workspaces/workspaces';
+import { askForWorkspacesAgain } from '../workspaces/workspaces';
 import type { TaskFilter } from './filter';
 import { taskFrom, type Task, type TaskStatus } from './task';
 
@@ -73,11 +73,7 @@ async function fetchPage(
     signal,
   });
   if (answer.response.status === 404) {
-    // The user is no longer in the workspace, and the page learns it from the list of them.
-    void client.invalidateQueries(
-      { queryKey: workspacesQuery.queryKey, exact: true },
-      { cancelRefetch: false },
-    );
+    askForWorkspacesAgain(client);
   }
   const { data, meta } = documentOf(answer);
   const { total, current, last } = meta.page;

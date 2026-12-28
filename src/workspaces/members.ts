@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { monolith } from '../api/client';
 import { documentOf } from '../api/document-of';
 import type { components } from '../api/generated/monolith';
+import { askForWorkspacesAgain } from './workspaces';
 
 export type Role = components['schemas']['WorkspaceRole'];
 
@@ -35,13 +36,15 @@ export const withRole = (members: Member[], userId: string, role: Role): Member[
 export const membersQuery = (workspaceId: string) =>
   queryOptions({
     queryKey: ['workspaces', workspaceId, 'members'],
-    queryFn: async ({ signal }): Promise<Member[]> => {
-      const { data } = documentOf(
-        await monolith.GET('/api/v1/workspaces/{id}/members', {
-          params: { path: { id: workspaceId } },
-          signal,
-        }),
-      );
+    queryFn: async ({ client, signal }): Promise<Member[]> => {
+      const answer = await monolith.GET('/api/v1/workspaces/{id}/members', {
+        params: { path: { id: workspaceId } },
+        signal,
+      });
+      if (answer.response.status === 404) {
+        askForWorkspacesAgain(client);
+      }
+      const { data } = documentOf(answer);
       return data.map(({ attributes, relationships }) => ({
         userId: relationships.user.data.id,
         name: attributes.name,

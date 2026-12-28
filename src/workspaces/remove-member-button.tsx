@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '#components/ui/button';
+import { focusPageTitle } from '../ui/page-title';
 import { Question } from '../ui/question';
 import { UNAVAILABLE } from '../ui/words';
 import { removeMember } from './member-changes';
@@ -28,6 +29,8 @@ export function RemoveMemberButton({ workspaceId, member, onNews }: RemoveMember
     void queryClient.invalidateQueries({ queryKey });
     setIsAsking(false);
     onNews({ kind: 'done', words: `${name} is removed.` });
+    // The question had the focus until now, so there is nothing else to take it from.
+    focusPageTitle();
   }
 
   const removal = useMutation({
