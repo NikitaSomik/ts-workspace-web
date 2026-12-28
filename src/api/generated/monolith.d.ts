@@ -1296,6 +1296,23 @@ export interface components {
                 };
             };
         };
+        /** @description The user is a member but not an owner */
+        ForbiddenError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/vnd.api+json": {
+                    jsonapi: components["schemas"]["JsonApiObjectSchema"];
+                    errors: {
+                        /** @example 403 */
+                        status: string;
+                        /** @example Forbidden. */
+                        detail: string;
+                    }[];
+                };
+            };
+        };
         /** @description Validation error: a value in the request body or a query parameter is invalid */
         ValidationError: {
             headers: {
@@ -2507,7 +2524,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/vnd.api+json": {
+                        jsonapi: components["schemas"]["JsonApiObjectSchema"];
+                        errors: {
+                            status: string;
+                            detail: string;
+                            /** @enum {string} */
+                            code: "invitation_for_another_email" | "plan_limit_exceeded";
+                            title: string;
+                        }[];
+                    };
+                };
             };
             /** @description The link leads to no invitation waiting for an answer */
             404: {
@@ -2731,12 +2759,23 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The last owner cannot leave */
+            /** @description The last owner cannot leave (`last_owner`) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/vnd.api+json": {
+                        jsonapi: components["schemas"]["JsonApiObjectSchema"];
+                        errors: {
+                            status: string;
+                            detail: string;
+                            /** @enum {string} */
+                            code: "last_owner";
+                            title: string;
+                        }[];
+                    };
+                };
             };
         };
     };
@@ -2774,13 +2813,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["UnauthorizedError"];
-            /** @description The user is a member but not an owner */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            403: components["responses"]["ForbiddenError"];
             /** @description Workspace not found, or the user is not a member of it */
             404: {
                 headers: {
@@ -2823,7 +2856,39 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/vnd.api+json": {
+                        jsonapi: components["schemas"]["JsonApiObjectSchema"];
+                        errors: {
+                            status: string;
+                            detail: string;
+                            /** @enum {string} */
+                            code?: "plan_limit_exceeded";
+                            title?: string;
+                            /** @description The places of the full plan, and who takes them; comes with `plan_limit_exceeded` */
+                            meta?: {
+                                /** @example free */
+                                plan: string;
+                                /** @example 3 */
+                                limit: number;
+                                /**
+                                 * @description Members and waiting invitations together
+                                 * @example 3
+                                 */
+                                used: number;
+                                /** @example 1 */
+                                members: number;
+                                /** @example 2 */
+                                invitations: number;
+                                /**
+                                 * @description Absent on the largest plan
+                                 * @example team
+                                 */
+                                next_plan?: string;
+                            };
+                        }[];
+                    };
+                };
             };
             /** @description Workspace not found, or the user is not a member of it */
             404: {
@@ -2832,12 +2897,23 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The email belongs to a member, or already has an invitation waiting */
+            /** @description The email belongs to a member (`already_member`), or already has an invitation waiting (`already_invited`) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/vnd.api+json": {
+                        jsonapi: components["schemas"]["JsonApiObjectSchema"];
+                        errors: {
+                            status: string;
+                            detail: string;
+                            /** @enum {string} */
+                            code: "already_member" | "already_invited";
+                            title: string;
+                        }[];
+                    };
+                };
             };
             /** @description Body is not sent as application/json */
             415: {
@@ -2854,7 +2930,18 @@ export interface operations {
                     "Retry-After"?: number;
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/vnd.api+json": {
+                        jsonapi: components["schemas"]["JsonApiObjectSchema"];
+                        errors: {
+                            status: string;
+                            detail: string;
+                            /** @enum {string} */
+                            code: "invitation_emails_exhausted" | "unanswered_invitations";
+                            title: string;
+                        }[];
+                    };
+                };
             };
         };
     };
@@ -2885,7 +2972,39 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/vnd.api+json": {
+                        jsonapi: components["schemas"]["JsonApiObjectSchema"];
+                        errors: {
+                            status: string;
+                            detail: string;
+                            /** @enum {string} */
+                            code?: "plan_limit_exceeded";
+                            title?: string;
+                            /** @description The places of the full plan, and who takes them; comes with `plan_limit_exceeded` */
+                            meta?: {
+                                /** @example free */
+                                plan: string;
+                                /** @example 3 */
+                                limit: number;
+                                /**
+                                 * @description Members and waiting invitations together
+                                 * @example 3
+                                 */
+                                used: number;
+                                /** @example 1 */
+                                members: number;
+                                /** @example 2 */
+                                invitations: number;
+                                /**
+                                 * @description Absent on the largest plan
+                                 * @example team
+                                 */
+                                next_plan?: string;
+                            };
+                        }[];
+                    };
+                };
             };
             /** @description Workspace not found, or the user is not a member of it; or it has no such invitation, or that one was accepted, declined or cancelled, or expired and its email was invited again since */
             404: {
@@ -2901,7 +3020,18 @@ export interface operations {
                     "Retry-After"?: number;
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/vnd.api+json": {
+                        jsonapi: components["schemas"]["JsonApiObjectSchema"];
+                        errors: {
+                            status: string;
+                            detail: string;
+                            /** @enum {string} */
+                            code: "invitation_emails_exhausted" | "unanswered_invitations";
+                            title: string;
+                        }[];
+                    };
+                };
             };
         };
     };
@@ -2925,13 +3055,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["UnauthorizedError"];
-            /** @description The user is a member but not an owner */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            403: components["responses"]["ForbiddenError"];
             /** @description Workspace not found, or the user is not a member of it; or it has no such invitation waiting */
             404: {
                 headers: {
@@ -3028,13 +3152,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["UnauthorizedError"];
-            /** @description The user is a member but not an owner */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            403: components["responses"]["ForbiddenError"];
             /** @description Workspace not found, or the user is not a member of it */
             404: {
                 headers: {
@@ -3042,12 +3160,23 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The last owner cannot be given another role */
+            /** @description The last owner cannot be given another role (`last_owner`) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/vnd.api+json": {
+                        jsonapi: components["schemas"]["JsonApiObjectSchema"];
+                        errors: {
+                            status: string;
+                            detail: string;
+                            /** @enum {string} */
+                            code: "last_owner";
+                            title: string;
+                        }[];
+                    };
+                };
             };
             /** @description Body is not sent as application/json */
             415: {
@@ -3079,13 +3208,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["UnauthorizedError"];
-            /** @description The user is a member but not an owner */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            403: components["responses"]["ForbiddenError"];
             /** @description Workspace not found, or the user is not a member of it */
             404: {
                 headers: {
@@ -3093,12 +3216,23 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description An owner cannot remove themselves */
+            /** @description An owner cannot remove themselves (`cannot_remove_yourself`) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/vnd.api+json": {
+                        jsonapi: components["schemas"]["JsonApiObjectSchema"];
+                        errors: {
+                            status: string;
+                            detail: string;
+                            /** @enum {string} */
+                            code: "cannot_remove_yourself";
+                            title: string;
+                        }[];
+                    };
+                };
             };
         };
     };
