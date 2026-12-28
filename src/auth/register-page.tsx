@@ -11,15 +11,17 @@ import { PASSWORD_RULE, whyNotDone, whyNotNewPassword } from './words';
 
 type RegisterPageProps = {
   wayBack: string | undefined;
+  /** What the email field starts with. */
+  knownEmail: string;
   onSignedIn: () => void;
   onRegistered: () => void;
 };
 
 type Errors = { name?: ReactNode; email?: ReactNode; password?: ReactNode };
 
-export function RegisterPage({ wayBack, onSignedIn, onRegistered }: RegisterPageProps) {
+export function RegisterPage({ wayBack, knownEmail, onSignedIn, onRegistered }: RegisterPageProps) {
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(knownEmail);
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Errors>({});
 
@@ -111,7 +113,7 @@ export function RegisterPage({ wayBack, onSignedIn, onRegistered }: RegisterPage
       </Form>
       <p>
         Already have an account?{' '}
-        <Link to="/sign-in" search={{ redirect: wayBack }}>
+        <Link to="/sign-in" search={{ redirect: wayBack }} state>
           Sign in
         </Link>
       </p>

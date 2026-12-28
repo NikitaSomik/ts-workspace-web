@@ -1,20 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { secretFromLetter } from './letters';
 import { marta } from './user';
-
-const mailpit = 'http://localhost:8025';
-
-/** The secret in the link of the letter this address has received. */
-async function resetSecret(request: APIRequestContext, email: string): Promise<string> {
-  const query = encodeURIComponent(`to:"${email}" subject:"Set a new password"`);
-  let secret: string | undefined;
-  await expect(async () => {
-    const letter = await request.get(`${mailpit}/view/latest.txt?query=${query}`);
-    secret = /\/reset-password#(\w+)/.exec(await letter.text())?.[1];
-    expect(secret).toBeDefined();
-  }).toPass({ timeout: 15_000 });
-  return secret ?? '';
-}
 
 test('a user registers, forgets the password and sets a new one from the letter', async ({
   page,
@@ -40,7 +27,7 @@ test('a user registers, forgets the password and sets a new one from the letter'
   await page.getByRole('button', { name: 'Send the link' }).click();
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
 
-  const link = `/reset-password#${await resetSecret(request, email)}`;
+  const link = `/reset-password#${await secretFromLetter(request, { to: email, page: 'reset-password' })}`;
   await page.goto(link);
   await page.getByLabel('New password').fill(newPassword);
   await page.getByRole('button', { name: 'Set the password' }).click();
