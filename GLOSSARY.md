@@ -33,6 +33,10 @@ The page of ours a user is returned to after sign-in, kept in the address of the
 page.
 _Avoid_: next, return URL
 
+**Secret (of an invitation)**:
+What follows `#` in the link of an invitation's letter. Whoever has it can see the invitation.
+_Avoid_: token, code
+
 **Theme**:
 What the user chose: light, dark, or the same as the device.
 _Avoid_: mode, colour scheme

@@ -20,13 +20,15 @@ const NOTICE_WORDS: Record<SignInNotice, string> = {
 type SignInPageProps = {
   notice: SignInNotice | undefined;
   wayBack: string | undefined;
+  /** What the email field starts with. */
+  knownEmail: string;
   onSignedIn: () => void;
 };
 
 type Errors = { email?: string | undefined; password?: string | undefined };
 
-export function SignInPage({ notice, wayBack, onSignedIn }: SignInPageProps) {
-  const [email, setEmail] = useState('');
+export function SignInPage({ notice, wayBack, knownEmail, onSignedIn }: SignInPageProps) {
+  const [email, setEmail] = useState(knownEmail);
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Errors>({});
 
@@ -84,7 +86,7 @@ export function SignInPage({ notice, wayBack, onSignedIn }: SignInPageProps) {
       </p>
       <p>
         New here?{' '}
-        <Link to="/register" search={{ redirect: wayBack }}>
+        <Link to="/register" search={{ redirect: wayBack }} state>
           Create an account
         </Link>
       </p>

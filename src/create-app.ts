@@ -58,6 +58,14 @@ export function createApp({ history = createBrowserHistory() }: { history?: Rout
       .find({ queryKey: profileQuery.queryKey })
       ?.promise?.catch(() => undefined);
     await queryClient.invalidateQueries({ queryKey: profileQuery.queryKey });
+    await reloadInvitation();
+  }
+
+  /** The one page for signed-in and signed-out alike: it says who it is shown to. */
+  async function reloadInvitation() {
+    if (router.state.matches.some((match) => match.routeId === '/invitation')) {
+      await router.invalidate();
+    }
   }
 
   const sessionChannel = openSessionChannel({
@@ -88,6 +96,7 @@ export function createApp({ history = createBrowserHistory() }: { history?: Rout
       await router.navigate({ to: '/sign-in', search, ignoreBlocker: true });
     }
     queryClient.clear();
+    await reloadInvitation();
   }
 
   return { queryClient, router, stop: sessionChannel.close };

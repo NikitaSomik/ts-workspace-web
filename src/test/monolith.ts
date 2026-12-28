@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { components } from '../api/generated/monolith';
+import { invitationLinkHandlers, type InvitationLink } from './played-invitation-links';
 import { PlayedWorkspaces, workspaceHandlers } from './played-workspaces';
 
 type Profile = components['schemas']['UserResponseSchema'];
@@ -88,6 +89,17 @@ class MonolithSession extends PlayedWorkspaces {
   profile: 'served' | 'unavailable' = 'served';
   /** The profile is answered once this is settled. */
   profileHeldUntil: Promise<void> = Promise.resolve();
+  /** The links in the letters, by their secret. */
+  readonly invitationLinks = new Map<string, InvitationLink>();
+  invitationLinksAnswer: 'served' | 'unavailable' = 'served';
+  /** What a link leads to is answered once this is settled. */
+  invitationLinksHeldUntil: Promise<void> = Promise.resolve();
+  /** How many times someone tried to accept. */
+  acceptances = 0;
+  /** Accepting and declining are answered once this is settled. */
+  invitationAnswersHeldUntil: Promise<void> = Promise.resolve();
+  /** The places of the inviting workspace, taken by its members or not. */
+  places: 'free' | 'taken' = 'free';
   readonly received: string[] = [];
   readonly signInBodies: unknown[] = [];
   readonly registrationBodies: unknown[] = [];
@@ -100,6 +112,9 @@ class MonolithSession extends PlayedWorkspaces {
     this.refresh = state === 'signed-in' ? 'valid' : 'expired';
     monolith.use(
       ...workspaceHandlers(this, api, () =>
+        this.access === 'expired' ? HttpResponse.json(unauthorized, { status: 401 }) : undefined,
+      ),
+      ...invitationLinkHandlers(this, api, () =>
         this.access === 'expired' ? HttpResponse.json(unauthorized, { status: 401 }) : undefined,
       ),
       http.get(api('/profile'), async () => {
