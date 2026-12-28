@@ -1,6 +1,7 @@
 import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
 import { monolith } from '../api/client';
 import { documentOf } from '../api/document-of';
+import { itemsOf } from '../api/pages';
 import { askForWorkspacesAgain } from '../workspaces/workspaces';
 import type { TaskFilter } from './filter';
 import { taskFrom, type Task, type TaskStatus } from './task';
@@ -24,17 +25,8 @@ export const taskGroupQuery = (key: TaskGroupKey) =>
 
 export type TaskGroupContent = { tasks: Task[]; total: number };
 
-/**
- * A task added or moved between two requests shifts the pages, and one task may come in both. It
- * stands where the later page has it.
- */
 function contentOf(pages: TaskPage[]): TaskGroupContent {
-  const tasks = new Map<string, Task>();
-  for (const task of pages.flatMap((page) => page.tasks)) {
-    tasks.delete(task.id);
-    tasks.set(task.id, task);
-  }
-  return { tasks: [...tasks.values()], total: pages.at(-1)?.total ?? 0 };
+  return { tasks: itemsOf(pages.map(({ tasks }) => tasks)), total: pages.at(-1)?.total ?? 0 };
 }
 
 /** How many tasks have the status, without the tasks themselves. */

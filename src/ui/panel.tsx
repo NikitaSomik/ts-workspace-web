@@ -1,28 +1,22 @@
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate, type LinkOptions } from '@tanstack/react-router';
 import { XIcon } from 'lucide-react';
 import { useEffect, type ReactNode, type RefObject } from 'react';
 import { buttonVariants } from '#components/ui/button';
-import { focusPageTitle } from '../ui/page-title';
+import { focusPageTitle } from './page-title';
 
 type PanelProps = {
-  workspaceId: string;
+  /** The page beside the panel, which it closes to. */
+  page: LinkOptions;
   label: string;
   closeLabel: string;
-  /** The id of what leads here in the list; the focus returns to it. */
+  /** The id of what leads here on the page; the focus returns to it. */
   openedFrom: string;
   ref: RefObject<HTMLElement | null>;
   children: ReactNode;
 };
 
-/** What opens beside the list of tasks, and closes to it. */
-export function Panel({
-  workspaceId,
-  label,
-  closeLabel,
-  openedFrom,
-  ref: panel,
-  children,
-}: PanelProps) {
+/** What opens beside a page, and closes to it. */
+export function Panel({ page, label, closeLabel, openedFrom, ref: panel, children }: PanelProps) {
   const navigate = useNavigate();
 
   // What is still loading has no title to focus yet, and Escape closes it all the same.
@@ -41,19 +35,14 @@ export function Panel({
         // The question about unsaved words may open before the key gets to the document, and
         // would take it for its own and close.
         event.stopPropagation();
-        void navigate({
-          to: '/workspaces/$workspaceId/tasks',
-          params: { workspaceId },
-          search: (current) => current,
-          resetScroll: false,
-        });
+        void navigate({ ...page, resetScroll: false });
       }
     };
     panel.current?.addEventListener('keydown', closeOnEscape, { signal: closing.signal });
     return () => {
       closing.abort();
     };
-  }, [navigate, panel, workspaceId]);
+  }, [navigate, page, panel]);
 
   useEffect(
     () => () => {
@@ -72,9 +61,7 @@ export function Panel({
     >
       <div className="flex justify-end">
         <Link
-          to="/workspaces/$workspaceId/tasks"
-          params={{ workspaceId }}
-          search={(current) => current}
+          {...page}
           resetScroll={false}
           aria-label={closeLabel}
           className={buttonVariants({ variant: 'ghost', size: 'icon' })}

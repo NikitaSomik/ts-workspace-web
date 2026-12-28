@@ -5,14 +5,15 @@ import { focusPageTitle } from '../ui/page-title';
 import { Question } from '../ui/question';
 import { UNAVAILABLE } from '../ui/words';
 import { removeMember } from './member-changes';
-import { useRefusedMemberChange, type MemberNews } from './member-news';
+import { useRefusedMemberChange } from './member-news';
+import type { News } from '../ui/news';
 import { membersQuery, nameOf, type Member } from './members';
 import { isStillMemberOf } from './workspaces';
 
 type RemoveMemberButtonProps = {
   workspaceId: string;
   member: Member;
-  onNews: (news: MemberNews | undefined) => void;
+  onNews: (news: News | undefined) => void;
 };
 
 export function RemoveMemberButton({ workspaceId, member, onNews }: RemoveMemberButtonProps) {

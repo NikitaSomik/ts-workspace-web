@@ -63,12 +63,13 @@ export function useMayManageWorkspace(workspaceId: string): boolean {
 }
 
 /** What the monolith has just refused is not offered again, whether or not the list is answered. */
-export function forgetMayManageWorkspace(queryClient: QueryClient, workspaceId: string) {
+export async function forgetMayManageWorkspace(queryClient: QueryClient, workspaceId: string) {
   queryClient.setQueryData(workspacesQuery.queryKey, (workspaces) =>
     workspaces?.map((workspace) =>
       workspace.id === workspaceId ? withoutManaging(workspace) : workspace,
     ),
   );
+  await queryClient.invalidateQueries({ queryKey: workspacesQuery.queryKey, exact: true });
 }
 
 const withoutManaging = (workspace: Workspace): Workspace => ({

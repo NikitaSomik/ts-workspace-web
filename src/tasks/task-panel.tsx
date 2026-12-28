@@ -5,10 +5,11 @@ import { badgeVariants } from '#components/ui/badge';
 import { moveFocus } from '../ui/focus';
 import { NotAnswering } from '../ui/not-answering';
 import { PanelTitle } from '../ui/page-title';
+import { Panel } from '../ui/panel';
+import { besideTasks } from './beside-tasks';
 import { useMayDeleteTasks, useMayWorkOnTasks } from '../workspaces/workspaces';
 import { AssigneeField } from './assignee-field';
 import { Due } from './due';
-import { Panel } from './panel';
 import { StatusIcon } from './status-icon';
 import { STATUS_NAMES, type Task } from './task';
 import { TaskActions } from './task-actions';
@@ -27,7 +28,7 @@ export function TaskPanel({ workspaceId, taskId }: TaskPanelProps) {
   return (
     <Panel
       ref={panel}
-      workspaceId={workspaceId}
+      page={besideTasks(workspaceId)}
       label="Task"
       closeLabel="Close task"
       openedFrom={rowId(taskId)}

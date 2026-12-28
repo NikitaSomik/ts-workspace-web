@@ -5,10 +5,9 @@ import { Button } from '#components/ui/button';
 import { Form } from '../ui/form';
 import { Notice } from '../ui/message';
 import { TextField } from '../ui/text-field';
-import { UNAVAILABLE } from '../ui/words';
+import { UNAVAILABLE, whyNotEmail } from '../ui/words';
 import { AccessPage } from './access-page';
 import { signIn, type SignInOutcome } from './session';
-import { whyNotEmail } from './words';
 
 export const SIGN_IN_NOTICES = ['registered', 'password-changed'] as const;
 export type SignInNotice = (typeof SIGN_IN_NOTICES)[number];

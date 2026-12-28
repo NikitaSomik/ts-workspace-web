@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { Button } from '#components/ui/button';
 import { Form } from '../ui/form';
 import { TextField } from '../ui/text-field';
+import { whyNotEmail } from '../ui/words';
 import { AccessPage } from './access-page';
 import { requestResetLink } from './password-reset';
-import { whyNotDone, whyNotEmail } from './words';
+import { whyNotDone } from './words';
 
 export function ForgotPasswordPage({ wayBack }: { wayBack: string | undefined }) {
   const [email, setEmail] = useState('');

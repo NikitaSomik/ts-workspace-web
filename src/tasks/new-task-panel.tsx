@@ -1,8 +1,9 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { PanelTitle } from '../ui/page-title';
+import { Panel } from '../ui/panel';
+import { besideTasks } from './beside-tasks';
 import { useMayWorkOnTasks } from '../workspaces/workspaces';
-import { Panel } from './panel';
 import { createTask } from './task-changes';
 import { TaskForm } from './task-form';
 
@@ -24,7 +25,7 @@ export function NewTaskPanel({ workspaceId }: { workspaceId: string }) {
   return (
     <Panel
       ref={panel}
-      workspaceId={workspaceId}
+      page={besideTasks(workspaceId)}
       label="New task"
       closeLabel="Close new task"
       openedFrom={NEW_TASK_LINK_ID}

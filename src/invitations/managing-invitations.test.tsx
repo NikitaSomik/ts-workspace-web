@@ -1,0 +1,312 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { expect, test } from 'vitest';
+import { playMonolith } from '../test/monolith';
+import { open } from '../test/open';
+import { invitationOf } from '../test/played-invitations';
+import { harborStudio } from '../test/played-workspaces';
+
+const membersAddress = `/workspaces/${harborStudio.id}/members`;
+const UNAVAILABLE = 'Workspace isn’t answering. Try again.';
+
+type Session = ReturnType<typeof playMonolith>;
+
+const toHarbor = (facts: Omit<Parameters<typeof invitationOf>[0], 'workspaceId'>) =>
+  invitationOf({ ...facts, workspaceId: harborStudio.id });
+const section = () => screen.findByRole('region', { name: 'Invitations' });
+const heading = () => screen.getByRole('heading', { name: 'Invitations' });
+const question = () =>
+  screen.findByRole('alertdialog', { name: 'Cancel the invitation to anna@example.com?' });
+const noQuestion = () =>
+  waitFor(() => {
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+const row = async (email: string) => {
+  const items = await within(await section()).findAllByRole('listitem');
+  const found = items.find((item) => item.textContent.includes(email));
+  if (found === undefined) {
+    throw new Error(`No row of ${email}`);
+  }
+  return found;
+};
+
+/** Opens the members of Harbor Studio, which Marta owns and has invited Anna to. */
+async function openInvitations(prepare?: (session: Session) => void) {
+  const session = playMonolith('signed-in');
+  session.invitations = [toHarbor({ email: 'anna@example.com' })];
+  prepare?.(session);
+  const app = open(membersAddress);
+  await section();
+  return { ...app, session };
+}
+
+const press = async (email: string, name: string) =>
+  within(await row(email)).findByRole('button', { name });
+
+test('an owner sees who is invited, as what, by whom and what became of it', async () => {
+  await openInvitations((session) => {
+    session.invitations = [
+      toHarbor({ email: 'anna@example.com', role: 'viewer' }),
+      toHarbor({ email: 'jo@example.com', status: 'declined' }),
+      toHarbor({ email: 'MÜLLER@example.com', status: 'expired', inviterName: undefined }),
+    ];
+  });
+
+  const anna = await row('anna@example.com');
+  expect(anna).toHaveTextContent('Viewer');
+  expect(anna).toHaveTextContent('Invited by Marta Müller');
+  expect(anna).toHaveTextContent('Waiting until Jan 4, 2027');
+  expect(
+    within(anna).getByRole('button', { name: 'Send again to anna@example.com' }),
+  ).toBeVisible();
+  expect(
+    within(anna).getByRole('button', { name: 'Cancel the invitation to anna@example.com' }),
+  ).toBeVisible();
+  const jo = await row('jo@example.com');
+  expect(jo).toHaveTextContent('Declined');
+  expect(within(jo).queryByRole('button')).not.toBeInTheDocument();
+  const mueller = await row('MÜLLER@example.com');
+  expect(mueller).toHaveTextContent('Invited by Someone who left');
+  expect(mueller).toHaveTextContent('Expired Jan 4, 2027');
+  expect(within(mueller).getAllByRole('button')).toHaveLength(1);
+});
+
+test('an owner who has invited nobody is told so', async () => {
+  await openInvitations((session) => {
+    session.invitations = [];
+  });
+
+  expect(await within(await section()).findByText('Nobody is invited right now.')).toBeVisible();
+});
+
+test.each([
+  ['a member', 'makeMember'],
+  ['a viewer', 'makeViewer'],
+] as const)('%s sees no invitations and no way to invite', async (_, demote) => {
+  const session = playMonolith('signed-in');
+  session[demote]();
+  open(membersAddress);
+
+  await screen.findByRole('button', { name: 'Leave workspace' });
+
+  expect(screen.queryByRole('region', { name: 'Invitations' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Invite people' })).not.toBeInTheDocument();
+});
+
+test('the section says that the invitations are loading', async () => {
+  const { promise: until, resolve: release } = Promise.withResolvers<void>();
+  await openInvitations((session) => {
+    session.invitationsHeldUntil = until;
+  });
+
+  expect(await within(await section()).findByText('Loading…')).toBeVisible();
+  release();
+
+  expect(await row('anna@example.com')).toBeVisible();
+  expect(within(await section()).queryByText('Loading…')).not.toBeInTheDocument();
+});
+
+test('invitations that were not answered are asked for again', async () => {
+  const { user, session } = await openInvitations((played) => {
+    played.invitationsAnswer = 'unavailable';
+  });
+  const again = await within(await section()).findByRole(
+    'button',
+    { name: 'Try again' },
+    { timeout: 5000 },
+  );
+
+  session.invitationsAnswer = 'served';
+  await user.click(again);
+
+  expect(await row('anna@example.com')).toBeVisible();
+  await waitFor(() => {
+    expect(heading()).toHaveFocus();
+  });
+});
+
+test('twenty invitations are shown at first, and the rest on demand', async () => {
+  const { user } = await openInvitations((session) => {
+    session.invitations = Array.from({ length: 21 }, (_, index) =>
+      toHarbor({ email: `person-${index}@example.com`, status: 'declined' }),
+    );
+  });
+  expect(await within(await section()).findAllByRole('listitem')).toHaveLength(20);
+  expect(await section()).toHaveTextContent('21');
+
+  await user.click(within(await section()).getByRole('button', { name: 'Show more' }));
+
+  await waitFor(async () => {
+    expect(await row('person-20@example.com')).toHaveFocus();
+  });
+  expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
+});
+
+test('an invitation is sent again and waits longer', async () => {
+  const { user, session } = await openInvitations();
+
+  await user.click(await press('anna@example.com', 'Send again to anna@example.com'));
+
+  expect(await within(await row('anna@example.com')).findByRole('status')).toHaveTextContent(
+    'Sent again.',
+  );
+  await waitFor(async () => {
+    expect(await row('anna@example.com')).toHaveTextContent('Waiting until Jan 6, 2027');
+  });
+  expect(session.changes).toEqual(['POST send-again']);
+});
+
+test('an expired invitation sent again waits once more', async () => {
+  const { user } = await openInvitations((session) => {
+    session.invitations = [toHarbor({ email: 'anna@example.com', status: 'expired' })];
+  });
+
+  await user.click(await press('anna@example.com', 'Send again to anna@example.com'));
+
+  await waitFor(async () => {
+    expect(await row('anna@example.com')).toHaveTextContent('Waiting until Jan 6, 2027');
+  });
+});
+
+test.each([
+  [
+    'full',
+    'All 3 places of your plan are taken: 2 members and 1 waiting invitation. Cancel an invitation or remove a member to free a place.',
+  ],
+  [
+    'emails-exhausted',
+    'This address has got as many invitations as it can for now. Try again in 7 days.',
+  ],
+  ['unanswered', 'Too many of your invitations are still unanswered. Try again in about 2 hours.'],
+] as const)('an invitation not sent again says why (%s)', async (refusal, words) => {
+  const { user } = await openInvitations((session) => {
+    session.sendingRefusal = refusal;
+  });
+
+  await user.click(await press('anna@example.com', 'Send again to anna@example.com'));
+
+  expect(await within(await row('anna@example.com')).findByRole('alert')).toHaveTextContent(words);
+});
+
+test('sending again that was not answered can be tried again', async () => {
+  const { user, session } = await openInvitations((played) => {
+    played.changesAnswer = 'unavailable';
+  });
+  const again = await press('anna@example.com', 'Send again to anna@example.com');
+  await user.click(again);
+  expect(await within(await row('anna@example.com')).findByRole('alert')).toHaveTextContent(
+    UNAVAILABLE,
+  );
+
+  session.changesAnswer = 'served';
+  await user.click(again);
+
+  expect(await within(await row('anna@example.com')).findByRole('status')).toHaveTextContent(
+    'Sent again.',
+  );
+  expect(screen.queryByText(UNAVAILABLE)).not.toBeInTheDocument();
+});
+
+test('an owner cancels an invitation after a question', async () => {
+  const { user, session } = await openInvitations();
+  const [anna] = session.invitations;
+
+  await user.click(await press('anna@example.com', 'Cancel the invitation to anna@example.com'));
+  const asked = await question();
+  expect(asked).toHaveTextContent('The link in the email will stop working for good.');
+  await user.click(within(asked).getByRole('button', { name: 'Cancel invitation' }));
+
+  await noQuestion();
+  expect(await within(await section()).findByRole('status')).toHaveTextContent(
+    'The invitation to anna@example.com is cancelled.',
+  );
+  expect(await within(await section()).findByText('Nobody is invited right now.')).toBeVisible();
+  await waitFor(() => {
+    expect(heading()).toHaveFocus();
+  });
+  expect(session.changes).toEqual([`DELETE ${anna?.id}`]);
+});
+
+test('an invitation kept after the question is left alone', async () => {
+  const { user, session } = await openInvitations();
+  const cancel = await press('anna@example.com', 'Cancel the invitation to anna@example.com');
+  await user.click(cancel);
+
+  await user.click(within(await question()).getByRole('button', { name: 'Keep invitation' }));
+
+  await noQuestion();
+  await waitFor(() => {
+    expect(cancel).toHaveFocus();
+  });
+  expect(session.changes).toEqual([]);
+});
+
+test('a cancellation that was not answered can be tried again', async () => {
+  const { user, session } = await openInvitations((played) => {
+    played.changesAnswer = 'unavailable';
+  });
+  await user.click(await press('anna@example.com', 'Cancel the invitation to anna@example.com'));
+  const asked = await question();
+  await user.click(within(asked).getByRole('button', { name: 'Cancel invitation' }));
+  expect(await within(asked).findByRole('alert')).toHaveTextContent(UNAVAILABLE);
+
+  session.changesAnswer = 'served';
+  await user.click(within(asked).getByRole('button', { name: 'Cancel invitation' }));
+
+  await noQuestion();
+  expect(await within(await section()).findByRole('status')).toHaveTextContent('is cancelled');
+});
+
+test.each(['Send again to anna@example.com', 'Cancel the invitation to anna@example.com'])(
+  'an invitation answered meanwhile is said so and goes (%s)',
+  async (button) => {
+    const { user, session } = await openInvitations();
+    session.invitations = [toHarbor({ email: 'anna@example.com', status: 'accepted' })];
+
+    await user.click(await press('anna@example.com', button));
+    if (button.startsWith('Cancel')) {
+      await user.click(within(await question()).getByRole('button', { name: 'Cancel invitation' }));
+    }
+
+    await noQuestion();
+    expect(await within(await section()).findByRole('alert')).toHaveTextContent(
+      'The invitation to anna@example.com isn’t waiting any more.',
+    );
+    expect(await within(await section()).findByText('Nobody is invited right now.')).toBeVisible();
+    await waitFor(() => {
+      expect(heading()).toHaveFocus();
+    });
+  },
+);
+
+test.each(['Send again to anna@example.com', 'Cancel the invitation to anna@example.com'])(
+  'someone no longer an owner is told so, and the invitations go (%s)',
+  async (button) => {
+    const { user, session } = await openInvitations();
+    const pressed = await press('anna@example.com', button);
+    session.makeMember();
+
+    await user.click(pressed);
+    if (button.startsWith('Cancel')) {
+      await user.click(within(await question()).getByRole('button', { name: 'Cancel invitation' }));
+    }
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You can no longer manage the members of this workspace.',
+    );
+    expect(screen.queryByRole('region', { name: 'Invitations' })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Members' })).toHaveFocus();
+    });
+  },
+);
+
+test('someone taken out of the workspace meanwhile finds it out of reach', async () => {
+  const { user, session } = await openInvitations();
+  session.takeOutUser(harborStudio.id);
+
+  await user.click(await press('anna@example.com', 'Send again to anna@example.com'));
+
+  expect(
+    await screen.findByRole('heading', { name: 'This page isn’t here, or you can’t see it' }),
+  ).toBeVisible();
+});

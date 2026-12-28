@@ -7,6 +7,12 @@ import {
   type StrictRequest,
 } from 'msw';
 import type { components } from '../api/generated/monolith';
+import { managesWorkspace, MARTA, refusal, unavailable } from './played-answers';
+import {
+  invitationHandlers,
+  type InvitationResource,
+  type SendingRefusal,
+} from './played-invitations';
 
 type Schemas = components['schemas'];
 type WorkspaceResource = Schemas['WorkspaceResource'];
@@ -59,9 +65,6 @@ export function memberOf(
     links: { self: `/api/v1/workspaces/${workspaceId}/members/${userId}` },
   };
 }
-
-/** Whose session the played monolith keeps, and so whose changes its audit log records. */
-const MARTA = '7';
 
 /** What the monolith shows of the email to an owner, and to everyone their own. */
 const EMAILS: Record<string, string> = { '7': 'marta@example.com', '8': 'jonas@example.com' };
@@ -180,6 +183,13 @@ export class PlayedWorkspaces {
     memberOf(harborStudio.id, '7', 'Marta Müller', 'owner'),
     memberOf(harborStudio.id, '8', 'Jonas Weiß'),
   ];
+  /** The invitations of all workspaces, the latest first. */
+  invitations: InvitationResource[] = [];
+  invitationsAnswer: 'served' | 'unavailable' = 'served';
+  /** Invitations are answered once this is settled. */
+  invitationsHeldUntil: Promise<void> = Promise.resolve();
+  /** Why no invitation is sent, or sent again. */
+  sendingRefusal: SendingRefusal | undefined;
   tasks: TaskResource[] = [];
   /** Each task's audit log, oldest first, as the monolith answers it. */
   auditLogs = new Map<string, AuditLogEntry[]>();
@@ -273,8 +283,6 @@ function changed(task: TaskResource, facts: Partial<TaskFacts>): TaskResource {
     links: linksOf(task.id, status),
   };
 }
-
-const unavailable = () => new HttpResponse('<html>502 Bad Gateway</html>', { status: 502 });
 
 export function workspaceHandlers(
   played: PlayedWorkspaces,
@@ -437,6 +445,7 @@ export function workspaceHandlers(
       return HttpResponse.json(body);
     }),
     ...changeHandlers(played, api, refused),
+    ...invitationHandlers(played, api, refusedAsAny(played, refused)),
   ];
 }
 
@@ -445,19 +454,28 @@ const withEmail = (member: MemberResource, email: string | undefined): MemberRes
   attributes: { ...member.attributes, ...(email !== undefined && { email }) },
 });
 
-const managesWorkspace = (played: PlayedWorkspaces, workspaceId: unknown) =>
-  played.workspaces.some(
-    ({ id, attributes }) =>
-      id === workspaceId && attributes.permissions.includes('manage_workspace'),
-  );
-
-const refusal = (status: 403 | 404 | 409) =>
-  HttpResponse.json({ jsonapi, errors: [{ status: String(status) }] }, { status });
-
 const invalid = (error: { detail: string; source?: { pointer: string } }) => {
   const body: Invalid = { jsonapi, errors: [{ status: '422', ...error }] };
   return HttpResponse.json(body, { status: 422 });
 };
+
+/** Notes a change that is asked for, and answers it when it is refused whatever it is. */
+const refusedAsAny =
+  (played: PlayedWorkspaces, refused: () => Response | undefined) => async (request: Request) => {
+    played.changes.push(`${request.method} ${new URL(request.url).pathname.split('/').at(-1)}`);
+    await played.changesHeldUntil;
+    if (played.changesAnswer === 'unreachable') {
+      return HttpResponse.error();
+    }
+    if (played.changesAnswer === 'unavailable') {
+      return unavailable();
+    }
+    if (played.refusedField !== undefined) {
+      const { pointer, detail } = played.refusedField;
+      return invalid({ detail, source: { pointer } });
+    }
+    return refused();
+  };
 
 const isFinished = ({ attributes: { status } }: TaskResource) =>
   status === 'completed' || status === 'cancelled';
@@ -477,27 +495,13 @@ function changeHandlers(
   api: (path: string) => string,
   refused: () => Response | undefined,
 ): HttpHandler[] {
+  const refuse = refusedAsAny(played, refused);
   const mayWork = (workspaceId: unknown) => {
     const workspace = played.workspaces.find(({ id }) => id === workspaceId);
     if (workspace === undefined) {
       return refusal(404);
     }
     return workspace.attributes.permissions.includes('work_on_tasks') ? undefined : refusal(403);
-  };
-  const refusedAsAny = async (request: Request) => {
-    played.changes.push(`${request.method} ${new URL(request.url).pathname.split('/').at(-1)}`);
-    await played.changesHeldUntil;
-    if (played.changesAnswer === 'unreachable') {
-      return HttpResponse.error();
-    }
-    if (played.changesAnswer === 'unavailable') {
-      return unavailable();
-    }
-    if (played.refusedField !== undefined) {
-      const { pointer, detail } = played.refusedField;
-      return invalid({ detail, source: { pointer } });
-    }
-    return refused();
   };
   /** Answers with the task as `change` makes it, unless the change is refused. */
   const taskChange =
@@ -508,7 +512,7 @@ function changeHandlers(
       ) => Promise<TaskResource | Response>,
     ) =>
     async ({ params, request }: { params: PathParams; request: StrictRequest<Body> }) => {
-      const answer = await refusedAsAny(request);
+      const answer = await refuse(request);
       if (answer !== undefined) {
         return answer;
       }
@@ -542,7 +546,7 @@ function changeHandlers(
     http.post<PathParams, Schemas['CreateTaskDTO']>(
       api('/workspaces/:id/tasks'),
       async ({ params, request }) => {
-        const answer = (await refusedAsAny(request)) ?? mayWork(params['id']);
+        const answer = (await refuse(request)) ?? mayWork(params['id']);
         if (answer !== undefined) {
           return answer;
         }
@@ -562,7 +566,7 @@ function changeHandlers(
       taskChange(async (task, request) => withDetails(task, await request.json())),
     ),
     http.delete(api('/tasks/:id'), async ({ params, request }) => {
-      const answer = await refusedAsAny(request);
+      const answer = await refuse(request);
       if (answer !== undefined) {
         return answer;
       }
@@ -602,7 +606,7 @@ function changeHandlers(
         Promise.resolve(isFinished(task) ? refusal(409) : withAssignee(task, null)),
       ),
     ),
-    ...memberChangeHandlers(played, api, refusedAsAny),
+    ...memberChangeHandlers(played, api, refuse),
     transition('start'),
     transition('submit_for_review'),
     transition('complete'),
@@ -626,7 +630,7 @@ function changeHandlers(
 function memberChangeHandlers(
   played: PlayedWorkspaces,
   api: (path: string) => string,
-  refusedAsAny: (request: Request) => Promise<Response | undefined>,
+  refuse: (request: Request) => Promise<Response | undefined>,
 ): HttpHandler[] {
   const find = (workspaceId: unknown, userId: unknown) =>
     played.members.find(
@@ -641,7 +645,7 @@ function memberChangeHandlers(
           attributes.role !== 'owner' || relationships.user.data.id === userId,
       );
   const refusedToManage = async (request: Request, params: PathParams) => {
-    const answer = await refusedAsAny(request);
+    const answer = await refuse(request);
     if (answer !== undefined) {
       return answer;
     }
@@ -700,7 +704,7 @@ function memberChangeHandlers(
       return new HttpResponse(null, { status: 204 });
     }),
     http.post(api('/workspaces/:id/leave'), async ({ params, request }) => {
-      const answer = await refusedAsAny(request);
+      const answer = await refuse(request);
       if (answer !== undefined) {
         return answer;
       }

@@ -5,14 +5,15 @@ import { Question } from '../ui/question';
 import { Select } from '../ui/select';
 import { UNAVAILABLE } from '../ui/words';
 import { changeRole } from './member-changes';
-import { useRefusedMemberChange, type MemberNews } from './member-news';
+import { useRefusedMemberChange } from './member-news';
+import type { News } from '../ui/news';
 import { membersQuery, nameOf, withRole, type Member, type Role } from './members';
 import { ROLE_NAMES } from './words';
 
 type RoleFieldProps = {
   workspaceId: string;
   member: Member;
-  onNews: (news: MemberNews | undefined) => void;
+  onNews: (news: News | undefined) => void;
 };
 
 const ROLES = ['owner', 'member', 'viewer'] as const;
