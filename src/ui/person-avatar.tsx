@@ -2,11 +2,27 @@ import { UserIcon } from 'lucide-react';
 import { Avatar, AvatarFallback } from '#components/ui/avatar';
 
 /** The initials of a person, or a figure while their name is unknown; words always stand beside. */
-export function PersonAvatar({ name }: { name: string | undefined }) {
+type PersonAvatarProps = {
+  name: string | undefined;
+  /** `large` where the person is all there is to see. */
+  size?: 'small' | 'large';
+};
+
+export function PersonAvatar({ name, size = 'small' }: PersonAvatarProps) {
   return (
-    <Avatar size="sm" aria-hidden="true">
-      <AvatarFallback className="text-[0.625rem]! font-medium text-foreground">
-        {name === undefined ? <UserIcon className="size-3.5" /> : initials(name)}
+    <Avatar size="sm" aria-hidden="true" className={size === 'large' ? 'size-20!' : undefined}>
+      <AvatarFallback
+        className={
+          size === 'large'
+            ? 'text-2xl! font-medium text-foreground'
+            : 'text-[0.625rem]! font-medium text-foreground'
+        }
+      >
+        {name === undefined ? (
+          <UserIcon className={size === 'large' ? 'size-8' : 'size-3.5'} />
+        ) : (
+          initials(name)
+        )}
       </AvatarFallback>
     </Avatar>
   );

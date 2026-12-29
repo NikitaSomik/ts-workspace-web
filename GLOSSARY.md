@@ -56,6 +56,16 @@ monolith's audit log, which records the fields that changed; one thing done in i
 happening, and what was done its deed.
 _Avoid_: activity, audit log (on screen), changelog
 
+**Call**:
+What a meeting is while one is in it: the others' pictures and voices, over the whole window. One
+joins a call and leaves it; a meeting is started and ended.
+_Avoid_: room (LiveKit's word), conference
+
+**Line**:
+What carries the call between the user and LiveKit. It is connected while the call is on screen;
+when it is cut, the reason is told in the call's words.
+_Avoid_: connection (that is its state)
+
 **Panel**:
 What opens beside a page without leaving it, such as an open task or the form of a new one. It has its own address.
 _Avoid_: drawer, modal, sidebar

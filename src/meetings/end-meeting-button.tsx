@@ -5,38 +5,24 @@ import { Question } from '../ui/question';
 import { UNAVAILABLE } from '../ui/words';
 import type { Meeting } from './meeting';
 import { endMeeting } from './meeting-changes';
-import { meetingQuery, workspaceMeetingsKey } from './meeting-list';
+import { showEnded, showNotHere } from './meeting-list';
 
 export function EndMeetingButton({ meeting }: { meeting: Meeting }) {
   const [isAsking, setIsAsking] = useState(false);
   const queryClient = useQueryClient();
-  const { queryKey } = meetingQuery(meeting.id);
   const ending = useMutation({
     mutationFn: () => endMeeting(meeting.id),
     onSuccess: async (outcome) => {
-      void queryClient.invalidateQueries({ queryKey: workspaceMeetingsKey(meeting.workspaceId) });
-      // An answer still on its way may be from before the end.
-      await queryClient.cancelQueries({ queryKey });
       switch (outcome) {
         case 'ended':
-          await showEnded();
+          await showEnded(queryClient, meeting);
           break;
         case 'not-here':
-          queryClient.setQueryData(queryKey, null);
+          await showNotHere(queryClient, meeting);
           break;
       }
     },
   });
-
-  /** When it ended is known to Meet alone; that it has ended is shown even if Meet does not say. */
-  async function showEnded() {
-    try {
-      await queryClient.fetchQuery({ ...meetingQuery(meeting.id), staleTime: 0, retry: false });
-    } catch {
-      queryClient.setQueryData(queryKey, { ...meeting, endedAt: new Date() });
-      void queryClient.invalidateQueries({ queryKey });
-    }
-  }
 
   return (
     <>

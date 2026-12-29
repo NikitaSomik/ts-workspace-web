@@ -21,7 +21,7 @@ said before. The call itself comes after this record
 - Recording is off until it is chosen, and the form says that only sound is recorded and that
   everyone is told. The language is asked for only then. Closing
   the form asks about a typed name, not about these two choices, which take two clicks to repeat.
-- An open meeting is a page, not a panel, at `/workspaces/<id>/meetings/<id>`. The call will open
+- An open meeting is a page, not a panel, at `/workspaces/<id>/meetings/<id>`. The call opens
   at the same address, so the link that is sent to the others is the link of the call.
 - Only who started a meeting is offered to end it, after a question. One that has already ended
   counts as ended, and the page shows when.

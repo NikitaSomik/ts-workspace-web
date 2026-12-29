@@ -18,7 +18,7 @@ with the alternatives that lost and what the choice costs.
 | Where is the state? | Answers in TanStack Query, what the user looks at in the URL, nothing else global; a change is shown once the server accepted it | [0003](docs/adr/0003-tanstack-query-holds-the-servers-answers-and-the-url-what-the-user-looks-at.md) |
 | What are the components? | shadcn/ui's on Base UI, copied into the repository and styled with Tailwind; colours only from the tokens; a light and a dark theme | [0012](docs/adr/0012-components-come-from-shadcn-ui-on-tailwind-and-live-in-our-repository.md) |
 | What happens when the session expires? | On `401` one refresh and one repeat; when the refresh is refused, sign-in and back to the same page; when it only fails, the user stays signed in | [0005](docs/adr/0005-an-expired-session-is-refreshed-once-and-the-request-is-repeated.md) |
-| How will meetings look? | Our interface on LiveKit's client, in a chunk of its own; not built yet | [0006](docs/adr/0006-the-meeting-room-is-our-interface-on-livekits-client.md) |
+| What is a call built on? | Our interface on LiveKit's client, in a chunk of its own, behind one component that the tests replace | [0006](docs/adr/0006-the-meeting-room-is-our-interface-on-livekits-client.md) |
 | How is it tested? | Screens with Vitest and MSW, the main path with Playwright against the real monolith, axe on every screen in both themes | [0007](docs/adr/0007-tests-follow-the-users-path-and-accessibility-is-a-check.md) |
 | How is the code checked? | TypeScript 7 and Oxlint with type-aware rules, no `any` and no comment that switches a check off | [0008](docs/adr/0008-typescript-7-checks-the-types-and-oxlint-checks-the-code.md) |
 | Who words a refused field? | We do for the common slips, checked before the request; the monolith for the rest, at the field it names | [0009](docs/adr/0009-a-refused-field-is-explained-in-our-words-and-in-the-monoliths-for-the-rest.md) |
@@ -30,7 +30,7 @@ with the alternatives that lost and what the choice costs.
 | How are members managed? | On one page: a role in the member's row, a question before a change that takes or gives much | [0016](docs/adr/0016-members-are-managed-on-one-page-and-a-role-that-takes-or-gives-much-is-asked-about.md) |
 | How are people invited? | From a panel that stays open for the next person; the invitations stand under the members | [0017](docs/adr/0017-invitations-are-kept-under-the-members-and-sent-from-a-panel-that-stays-open.md) |
 | How is an invitation answered? | On a page that needs no session; the link's secret leaves the address and stays in the tab | [0018](docs/adr/0018-the-secret-of-an-invitation-leaves-the-address-and-stays-in-the-tab.md) |
-| How are meetings found? | Those going on first, then those that ended; each has a page, where the call will open | [0019](docs/adr/0019-meetings-are-listed-by-whether-they-go-on-and-each-has-a-page.md) |
+| How are meetings found? | Those going on first, then those that ended; each has a page, where the call opens | [0019](docs/adr/0019-meetings-are-listed-by-whether-they-go-on-and-each-has-a-page.md) |
 
 The words are in the [glossary](GLOSSARY.md).
 
@@ -45,7 +45,8 @@ them, invites people by email and looks after the invitations, and anyone but th
 leaves. Whoever is invited opens the link from the letter, signs in or registers, and joins or
 declines. The meetings of a workspace: whoever may host them starts one, with a name and a recording
 if they want, everyone sees those going on and those that ended, and who started one ends it.
-Joining is not here yet.
+Whoever joins sees themselves and chooses their devices first; in the call they see who is there,
+speaks or is muted, and that the sound is recorded.
 
 ## Quick start
 

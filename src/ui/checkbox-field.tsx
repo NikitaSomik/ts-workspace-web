@@ -8,9 +8,17 @@ type CheckboxFieldProps = {
   isChecked: boolean;
   onChange: (isChecked: boolean) => void;
   hint: string;
+  isReadOnly: boolean;
 };
 
-export function CheckboxField({ label, name, isChecked, onChange, hint }: CheckboxFieldProps) {
+export function CheckboxField({
+  label,
+  name,
+  isChecked,
+  onChange,
+  hint,
+  isReadOnly,
+}: CheckboxFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
 
@@ -21,6 +29,7 @@ export function CheckboxField({ label, name, isChecked, onChange, hint }: Checkb
         name={name}
         aria-describedby={hintId}
         checked={isChecked}
+        readOnly={isReadOnly}
         onCheckedChange={onChange}
       />
       <FieldContent>

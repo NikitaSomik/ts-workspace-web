@@ -19,9 +19,10 @@ export function momentInWords(at: Date): string {
 /** How long it lasted, to the minute: `1 hr 5 min`. */
 export function durationInWords(from: Date, to: Date): string {
   const minutes = Math.floor((to.getTime() - from.getTime()) / 60_000);
-  if (minutes < 1) {
-    return 'Under a minute';
-  }
+  return minutes < 1 ? 'Under a minute' : minutesInWords(minutes);
+}
+
+export function minutesInWords(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const parts = [hours > 0 && `${hours} hr`, minutes % 60 > 0 && `${minutes % 60} min`];
   return parts.filter((part) => part !== false).join(' ');

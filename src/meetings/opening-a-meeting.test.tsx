@@ -25,6 +25,9 @@ async function end(user: UserEvent) {
   const question = await screen.findByRole('alertdialog', {
     name: 'End this meeting for everyone?',
   });
+  expect(question).toHaveAccessibleDescription(
+    'Whoever is in it is disconnected, and nobody can join it again.',
+  );
   await user.click(within(question).getByRole('button', { name: 'End for everyone' }));
   return question;
 }
@@ -45,7 +48,7 @@ test('a meeting going on says who started it, when, and whether it is recorded',
   expect(await screen.findByRole('heading', { name: 'Design review' })).toHaveFocus();
   expect(address()).toBe(addressOf(meeting));
   expect(document.title).toBe('Design review · Workspace');
-  expect(screen.getByRole('status')).toHaveTextContent('Now');
+  expect(screen.getByText('Now')).toBeVisible();
   await waitFor(() => {
     expect(fact('Started')).toHaveTextContent('Dec 20, 14:05, by Jonas Weiß');
   });
@@ -90,11 +93,8 @@ test('the one who started a meeting ends it after a question', async () => {
   await endButton();
   expect(fact('Started')).toHaveTextContent('Dec 20, 14:05, by you');
 
-  const question = await end(user);
+  await end(user);
 
-  expect(question).toHaveAccessibleDescription(
-    'Whoever is in it is disconnected, and nobody can join it again.',
-  );
   expect(await screen.findByText('Dec 20, 14:40 (35 min)')).toBeVisible();
   expect(screen.getByRole('heading', { name: 'Design review' })).toHaveFocus();
   expect(screen.queryByRole('button', { name: 'End for everyone' })).not.toBeInTheDocument();
@@ -177,9 +177,28 @@ test('a meeting that was ended is not shown as going on when Meet falls silent a
   await waitFor(() => {
     expect(screen.getByRole('status')).toHaveTextContent('Ended');
   });
+  expect(screen.queryByText(/^Dec 28/)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'End for everyone' })).not.toBeInTheDocument();
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(session.meet.ends).toBe(1);
+});
+
+test('a session that is over while the end is asked for leads to sign-in', async () => {
+  const session = playMonolith('signed-in');
+  const meeting = meetingOf({ workspaceId });
+  session.meet.meetings = [meeting];
+  const { user } = open(addressOf(meeting));
+  await endButton();
+  session.meet.readAnswer = 'unavailable';
+  await end(user);
+  await waitFor(() => {
+    expect(screen.getByRole('status')).toHaveTextContent('Ended');
+  });
+
+  session.access = 'expired';
+  session.refresh = 'expired';
+
+  expect(await screen.findByRole('button', { name: 'Sign in' }, { timeout: 3000 })).toBeVisible();
 });
 
 test('a meeting out of reach by the time it is ended is not here', async () => {

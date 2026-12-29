@@ -13,6 +13,13 @@ export const jonas = {
   password: 'copper-meadow-signal-31',
 };
 
+/** A member of Marta's Harbor Studio, for what takes two. */
+export const olena = {
+  name: 'Olena Bondar',
+  email: 'e2e-olena@example.com',
+  password: 'silver-orchard-comet-68',
+};
+
 export function signInToApi(
   request: APIRequestContext,
   { email, password }: { email: string; password: string },

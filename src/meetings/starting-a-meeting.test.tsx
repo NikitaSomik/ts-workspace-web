@@ -192,6 +192,42 @@ test('a meeting is started once however often the button is pressed', async () =
   expect(session.meet.starts).toHaveLength(1);
 });
 
+test('nothing is changed in the form while the meeting is starting', async () => {
+  const session = playMonolith('signed-in');
+  const answer = Promise.withResolvers<void>();
+  session.meet.changesHeldUntil = answer.promise;
+  const { user } = open(`${meetingsAddress}/new`);
+  await user.type(await nameField(), 'Weekly sync');
+  await user.click(recorded());
+  await user.click(start());
+
+  await user.type(await nameField(), ' of Harbor');
+  await user.click(recorded());
+
+  expect(await nameField()).toHaveValue('Weekly sync');
+  expect(recorded()).toBeChecked();
+  expect(screen.getByLabelText('Language spoken')).toBeDisabled();
+  answer.resolve();
+  expect(await screen.findByRole('heading', { name: 'Weekly sync' })).toBeVisible();
+});
+
+test('the form can be changed again when the meeting did not start', async () => {
+  const session = playMonolith('signed-in');
+  session.meet.changesAnswer = 'unavailable';
+  const { user } = open(`${meetingsAddress}/new`);
+  await user.type(await nameField(), 'Weekly sync');
+  await user.click(recorded());
+  await user.click(start());
+  await screen.findByRole('alert');
+
+  await user.type(await nameField(), ' of Harbor');
+  await user.selectOptions(screen.getByLabelText('Language spoken'), 'German');
+  await user.click(recorded());
+
+  expect(await nameField()).toHaveValue('Weekly sync of Harbor');
+  expect(recorded()).not.toBeChecked();
+});
+
 test('an empty form closes at once, and one with a name asks first', async () => {
   playMonolith('signed-in');
   const { user, address } = open(meetingsAddress);
