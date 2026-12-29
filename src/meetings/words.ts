@@ -47,6 +47,9 @@ export function partingInWords(parting: Parting, meeting: Meeting): string {
     case 'left':
       return 'You left the meeting.';
     case 'ended':
+      if (meeting.endedAt === undefined) {
+        return 'The meeting has ended.';
+      }
       return hasRunOut(meeting)
         ? 'The time is up: the meeting has reached its limit.'
         : 'The meeting was ended for everyone.';

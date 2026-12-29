@@ -36,10 +36,10 @@ export function StartMeetingForm({ workspaceId, onStarted }: StartMeetingFormPro
   const typedOrNot = name.trim() === '' ? 'untouched' : 'typed';
   const leaving = useAskBeforeLeaving(starting.isPending ? 'sending' : typedOrNot);
   // The page that follows still has to open, and the form is there until it does.
-  const isStarted = starting.data?.kind === 'started';
+  const isSent = starting.isPending || starting.data?.kind === 'started';
 
   function submit() {
-    if (starting.isPending || isStarted) {
+    if (isSent) {
       return;
     }
     const meeting: NewMeeting = {
@@ -80,6 +80,7 @@ export function StartMeetingForm({ workspaceId, onStarted }: StartMeetingFormPro
           onChange={setName}
           hint="What it’s about, so that your team finds it later."
           isRequired={false}
+          isReadOnly={isSent}
           error={errors.name}
         />
         <CheckboxField
@@ -88,6 +89,7 @@ export function StartMeetingForm({ workspaceId, onStarted }: StartMeetingFormPro
           isChecked={isRecorded}
           onChange={setIsRecorded}
           hint="Only sound is recorded. Everyone is told before they join."
+          isReadOnly={isSent}
         />
         {isRecorded && (
           <SelectField
@@ -97,9 +99,10 @@ export function StartMeetingForm({ workspaceId, onStarted }: StartMeetingFormPro
             value={language}
             onChange={setLanguage}
             hint="Naming it makes the transcript better."
+            isDisabled={isSent}
           />
         )}
-        <Button type="submit" className="self-start" disabled={starting.isPending || isStarted}>
+        <Button type="submit" className="self-start" disabled={isSent}>
           Start meeting
         </Button>
       </Form>

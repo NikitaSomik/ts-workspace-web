@@ -177,6 +177,7 @@ test('a meeting that was ended is not shown as going on when Meet falls silent a
   await waitFor(() => {
     expect(screen.getByRole('status')).toHaveTextContent('Ended');
   });
+  expect(screen.queryByText(/^Dec 28/)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'End for everyone' })).not.toBeInTheDocument();
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(session.meet.ends).toBe(1);

@@ -360,11 +360,16 @@ test('a call cut before Meet has written the end down is shown as ended, then as
   const { session, meeting, line } = await joinMeeting({ limits, creatorId: '8' });
 
   line.cut('ended');
-  expect(await screen.findByText(/^Dec 28, 12:00/)).toBeVisible();
+  expect(await screen.findByText('The meeting has ended.')).toBeVisible();
+  await waitFor(() => {
+    expect(screen.queryByText('Now')).not.toBeInTheDocument();
+  });
+  expect(screen.queryByText(/^Dec 28/)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Join meeting' })).not.toBeInTheDocument();
   session.meet.end(meeting.id, '2026-12-20T14:20');
 
   expect(await screen.findByText('Dec 20, 14:20 (15 min)', {}, { timeout: 3000 })).toBeVisible();
+  expect(screen.getByText('The meeting was ended for everyone.')).toBeVisible();
 });
 
 test('someone who joined the workspace during the call is called by their name', async () => {

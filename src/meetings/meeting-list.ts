@@ -64,10 +64,7 @@ const PAUSES_BEFORE_ASKING = [0, 1000, 3000];
 
 /** Shows that the meeting has ended, at once; when exactly, is asked for until Meet says it. */
 export async function showEnded(queryClient: QueryClient, meeting: Meeting) {
-  await replaceMeeting(queryClient, meeting, {
-    ...meeting,
-    endedAt: meeting.endedAt ?? new Date(),
-  });
+  await replaceMeeting(queryClient, meeting, { ...meeting, status: 'ended' });
   await askForEnd(queryClient, meeting, PAUSES_BEFORE_ASKING);
 }
 
@@ -87,7 +84,7 @@ async function askForEnd(
     setTimeout(resolve, pause);
   });
   const read = await readMeeting(meeting.id).catch(() => undefined);
-  if (read === undefined || (read !== null && read.endedAt === undefined)) {
+  if (read === undefined || (read !== null && read.status === 'open')) {
     await askForEnd(queryClient, meeting, pauses);
     return;
   }

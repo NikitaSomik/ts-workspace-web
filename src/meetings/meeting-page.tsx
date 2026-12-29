@@ -144,7 +144,7 @@ function OpenedMeeting({ meeting, userId }: OpenedMeetingProps) {
       <Facts meeting={meeting} userId={userId}>
         {parting !== undefined && <Notice>{partingInWords(parting, meeting)}</Notice>}
       </Facts>
-      {meeting.endedAt === undefined && (
+      {meeting.status === 'open' && (
         <JoinMeeting
           meeting={meeting}
           choices={choices}
@@ -166,7 +166,7 @@ type FactsProps = OpenedMeetingProps & { children: ReactNode };
 function Facts({ meeting, userId, children }: FactsProps) {
   const { startedAt, endedAt, limits } = meeting;
   const { data: members } = useQuery(membersQuery(meeting.workspaceId));
-  const hasEnded = endedAt !== undefined;
+  const hasEnded = meeting.status === 'ended';
   const hadEnded = useRef(hasEnded);
 
   // The button that ended it goes away with the focus, and the keyboard goes on from the heading.
