@@ -183,6 +183,24 @@ test('a meeting that was ended is not shown as going on when Meet falls silent a
   expect(session.meet.ends).toBe(1);
 });
 
+test('a session that is over while the end is asked for leads to sign-in', async () => {
+  const session = playMonolith('signed-in');
+  const meeting = meetingOf({ workspaceId });
+  session.meet.meetings = [meeting];
+  const { user } = open(addressOf(meeting));
+  await endButton();
+  session.meet.readAnswer = 'unavailable';
+  await end(user);
+  await waitFor(() => {
+    expect(screen.getByRole('status')).toHaveTextContent('Ended');
+  });
+
+  session.access = 'expired';
+  session.refresh = 'expired';
+
+  expect(await screen.findByRole('button', { name: 'Sign in' }, { timeout: 3000 })).toBeVisible();
+});
+
 test('a meeting out of reach by the time it is ended is not here', async () => {
   const session = playMonolith('signed-in');
   const meeting = meetingOf({ workspaceId, name: 'Design review' });

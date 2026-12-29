@@ -13,11 +13,21 @@ export function DeviceCheck({ choices, onChange }: DeviceCheckProps) {
   const change = (kind: DeviceKind, changed: Partial<DeviceChoices[DeviceKind]>) => {
     onChange((before) => ({ ...before, [kind]: { ...before[kind], ...changed } }));
   };
-  const microphone = useOpenedDevice('microphone', choices.microphone, () => {
-    change('microphone', { isOn: false });
+  const microphone = useOpenedDevice('microphone', choices.microphone, {
+    onFailed: () => {
+      change('microphone', { isOn: false });
+    },
+    onGone: () => {
+      change('microphone', { deviceId: undefined });
+    },
   });
-  const camera = useOpenedDevice('camera', choices.camera, () => {
-    change('camera', { isOn: false });
+  const camera = useOpenedDevice('camera', choices.camera, {
+    onFailed: () => {
+      change('camera', { isOn: false });
+    },
+    onGone: () => {
+      change('camera', { deviceId: undefined });
+    },
   });
 
   return (

@@ -1,5 +1,5 @@
 import { expect, test, type APIResponse } from '@playwright/test';
-import { secretFromLetter } from './letters';
+import { latestSecret, secretFromLetter } from './letters';
 import { jonas, marta, olena, signInToApi } from './user';
 
 // A workspace is made by a user who exists already.
@@ -54,11 +54,22 @@ test('Olena Bondar is a member of Harbor Studio', async ({ page, browser }) => {
     return;
   }
 
-  await page.getByRole('link', { name: 'Invite people' }).click();
-  await page.getByRole('textbox', { name: 'Email' }).fill(olena.email);
-  await page.getByRole('button', { name: 'Send invitation' }).click();
-  await expect(page.getByText(`Invitation sent to ${olena.email}.`)).toBeVisible();
-  const secret = await secretFromLetter(page.request, { to: olena.email, page: 'invitation' });
+  const invitation = { to: olena.email, page: 'invitation' } as const;
+  const earlier = await latestSecret(page.request, invitation);
+  // A run that was stopped may have left the invitation unanswered, and a second is refused.
+  const sendAgain = page.getByRole('button', { name: `Send again to ${olena.email}` });
+  await expect(page.getByRole('heading', { name: 'Invitations' })).toBeVisible();
+  await expect(page.getByText('Loading…')).toBeHidden();
+  if (await sendAgain.isVisible()) {
+    await sendAgain.click();
+    await expect(page.getByText('Sent again.')).toBeVisible();
+  } else {
+    await page.getByRole('link', { name: 'Invite people' }).click();
+    await page.getByRole('textbox', { name: 'Email' }).fill(olena.email);
+    await page.getByRole('button', { name: 'Send invitation' }).click();
+    await expect(page.getByText(`Invitation sent to ${olena.email}.`)).toBeVisible();
+  }
+  const secret = await secretFromLetter(page.request, { ...invitation, after: earlier });
   const guest = await (await browser.newContext()).newPage();
   await signInToApi(guest.request, olena);
   await guest.goto(`/invitation#${secret}`);

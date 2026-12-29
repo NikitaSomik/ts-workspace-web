@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { playMonolith } from '../../test/monolith';
 import { open } from '../../test/open';
-import { playDevices } from '../../test/played-devices';
+import { deviceOf, playDevices } from '../../test/played-devices';
 import { participantOf, PlayedLine } from '../../test/played-line';
 import { meetingOf } from '../../test/played-meetings';
 import { harborStudio, memberOf } from '../../test/played-workspaces';
@@ -354,6 +354,38 @@ test('the device the browser has chosen is the one that is named', async () => {
   open(`/workspaces/${workspaceId}/meetings/${meeting.id}`);
 
   expect(await screen.findByLabelText('Microphone')).toHaveDisplayValue('Headset');
+});
+
+test('a chosen microphone that is unplugged gives way to the one the browser has', async () => {
+  const { user, devices, line } = openMeeting();
+  await user.selectOptions(await screen.findByLabelText('Microphone'), 'Headset');
+  await user.click(screen.getByRole('button', { name: 'Mute' }));
+  const headset = devices.devices.findIndex(({ deviceId }) => deviceId === 'headset');
+  devices.devices.splice(headset, 1, deviceOf('audioinput', 'spare', 'Spare microphone'));
+
+  await user.click(screen.getByRole('button', { name: 'Unmute' }));
+
+  expect(await screen.findByRole('option', { name: 'Spare microphone' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Microphone')).toHaveDisplayValue('Desk microphone');
+  expect(screen.queryByText(/No microphone was found/)).not.toBeInTheDocument();
+  await user.click(await joinButton());
+  await screen.findByRole('button', { name: 'Leave' });
+  expect(line.entries[0]?.devices.microphone).toEqual({ isOn: true, deviceId: undefined });
+});
+
+test('a chosen microphone that is unplugged with no other left is said to be missing', async () => {
+  const { user, devices, line } = openMeeting();
+  await user.selectOptions(await screen.findByLabelText('Microphone'), 'Headset');
+  await user.click(screen.getByRole('button', { name: 'Mute' }));
+  devices.devices = [];
+
+  await user.click(screen.getByRole('button', { name: 'Unmute' }));
+
+  expect(await screen.findByText(/No microphone was found\. Connect one/)).toBeVisible();
+  expect(screen.queryByLabelText('Microphone')).not.toBeInTheDocument();
+  await user.click(await joinButton());
+  await screen.findByRole('button', { name: 'Leave' });
+  expect(line.entries[0]?.devices.microphone).toEqual({ isOn: false, deviceId: undefined });
 });
 
 test('a call cut before Meet has written the end down is shown as ended, then as Meet says', async () => {

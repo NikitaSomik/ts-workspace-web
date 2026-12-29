@@ -43,15 +43,17 @@ const NOTHING_OPENED: OpenedDevice = {
 /**
  * Opens the device while it is on. The camera is held for its picture; the microphone is let go at
  * once, as it was asked for only to have the user's permission and the names to choose from. One
- * that does not open is reported, for the user's choice to say what is true: that it is off.
+ * that does not open is reported, for the user's choice to say what is true: that it is off. When
+ * the chosen one is gone, the choice is the browser's again.
  */
 export function useOpenedDevice(
   kind: DeviceKind,
   { isOn, deviceId }: DeviceChoice,
-  onFailed: () => void,
+  { onFailed, onGone }: { onFailed: () => void; onGone: () => void },
 ): OpenedDevice {
   const [opened, setOpened] = useState(NOTHING_OPENED);
   const reportFailed = useEffectEvent(onFailed);
+  const reportGone = useEffectEvent(onGone);
 
   useEffect(() => {
     if (!isOn) {
@@ -78,13 +80,20 @@ export function useOpenedDevice(
         }
       } catch (error) {
         letGo(held);
-        if (!isOver) {
-          setOpened((before) => ({
-            ...before,
-            problem: deviceProblemOf(error),
-          }));
-          reportFailed();
+        if (isOver) {
+          return;
         }
+        const problem = deviceProblemOf(error);
+        if (problem === 'missing' && deviceId !== undefined) {
+          reportGone();
+          return;
+        }
+        setOpened((before) => ({
+          ...before,
+          devices: problem === 'missing' ? [] : before.devices,
+          problem,
+        }));
+        reportFailed();
       }
     };
     void open();

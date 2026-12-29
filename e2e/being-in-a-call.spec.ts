@@ -44,6 +44,8 @@ const hearVoice = (page: Page) =>
       voice.connect(microphone);
       voice.start();
       await context.resume();
+      // The browser may run the scripts of a page in any order, so the other one may not see this.
+      window.givenTracks?.push(...microphone.stream.getTracks());
       return microphone.stream;
     };
   });

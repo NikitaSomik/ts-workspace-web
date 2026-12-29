@@ -1,6 +1,7 @@
 import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
 import { meet } from '../api/client';
 import { documentOf } from '../api/document-of';
+import { SignedOutError } from '../api/errors';
 import { itemsOf } from '../api/pages';
 import { askForWorkspacesAgain } from '../workspaces/workspaces';
 import { meetingFrom, type Meeting, type MeetingStatus } from './meeting';
@@ -83,13 +84,34 @@ async function askForEnd(
   await new Promise((resolve) => {
     setTimeout(resolve, pause);
   });
-  const read = await readMeeting(meeting.id).catch(() => undefined);
-  if (read === undefined || (read !== null && read.status === 'open')) {
+  let read: Meeting | null;
+  try {
+    read = await queryClient.fetchQuery(endOfMeetingQuery(meeting.id));
+  } catch (error) {
+    if (!(error instanceof SignedOutError)) {
+      await askForEnd(queryClient, meeting, pauses);
+    }
+    return;
+  }
+  if (read?.status === 'open') {
     await askForEnd(queryClient, meeting, pauses);
     return;
   }
   await replaceMeeting(queryClient, meeting, read);
 }
+
+/**
+ * A query, for a session that is over to lead to sign-in as from any other; kept apart from the
+ * meeting's own, as Meet may still answer that it is open.
+ */
+const endOfMeetingQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['ends-of-meetings', id],
+    queryFn: ({ signal }) => readMeeting(id, signal),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
 
 async function replaceMeeting(
   queryClient: QueryClient,
