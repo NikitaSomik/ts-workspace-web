@@ -17,14 +17,17 @@
   "dependencies": {
     "@base-ui/react": "1.10.0",
     "@fontsource-variable/inter": "6.0.0",
+    "@livekit/components-react": "2.9.26",
     "@tanstack/react-query": "5.108.10",
     "@tanstack/react-router": "1.172.1",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
+    "livekit-client": "2.26.3",
     "lucide-react": "1.96.0",
     "openapi-fetch": "0.17.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "tslib": "2.9.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

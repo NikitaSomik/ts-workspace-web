@@ -7,7 +7,7 @@ type SelectFieldProps<Value extends string> = {
   options: readonly { value: Value; label: string }[];
   value: Value;
   onChange: (value: Value) => void;
-  hint: string;
+  hint?: string | undefined;
 };
 
 export function SelectField<Value extends string>({

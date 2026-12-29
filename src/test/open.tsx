@@ -1,6 +1,7 @@
 import { type AnyRoute, createMemoryHistory } from '@tanstack/react-router';
 import { render, screen } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { beforeAll, onTestFinished } from 'vitest';
 import { App } from '../app';
 import { createApp } from '../create-app';
@@ -25,9 +26,11 @@ export function openTab(address: string) {
   return { ...app, address: () => app.router.history.location.href };
 }
 
-export function open(address: string) {
+type Around = (app: ReactNode) => ReactNode;
+
+export function open(address: string, around: Around = (app) => app) {
   const tab = openTab(address);
-  render(<App queryClient={tab.queryClient} router={tab.router} />);
+  render(around(<App queryClient={tab.queryClient} router={tab.router} />));
   return { ...tab, user: userEvent.setup() };
 }
 

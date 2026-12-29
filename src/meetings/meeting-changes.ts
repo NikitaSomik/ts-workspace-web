@@ -65,3 +65,27 @@ export async function endMeeting(meetingId: string): Promise<EndingOutcome> {
       throw new UnexpectedAnswerError(response);
   }
 }
+
+export type JoiningOutcome =
+  /** Where the call is, and what lets the user in, once. */
+  { kind: 'let-in'; url: string; token: string } | { kind: 'ended' } | { kind: 'not-here' };
+
+export async function joinMeeting(meetingId: string): Promise<JoiningOutcome> {
+  const { data, response } = await meet.POST('/api/v1/meetings/{id}/join', {
+    params: { path: { id: meetingId } },
+  });
+  if (data !== undefined) {
+    const { url, token } = data.data.attributes;
+    return { kind: 'let-in', url, token };
+  }
+  switch (response.status) {
+    case 401:
+      throw new SignedOutError('Nobody is signed in');
+    case 404:
+      return { kind: 'not-here' };
+    case 409:
+      return { kind: 'ended' };
+    default:
+      throw new UnexpectedAnswerError(response);
+  }
+}

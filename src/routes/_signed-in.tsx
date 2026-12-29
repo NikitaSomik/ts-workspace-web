@@ -57,9 +57,9 @@ function Workplace({ user }: { user: User }) {
   });
 
   return (
-    <div className="group/app min-h-screen max-md:pb-14 md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
-      {/* On a phone an open panel covers the screen, and nothing behind it is reached by Tab. */}
-      <header className="flex items-center justify-between bg-sidebar px-3 py-2 max-md:border-b max-md:group-has-data-panel/app:invisible md:sticky md:top-0 md:z-10 md:h-screen md:flex-col md:items-stretch md:self-start md:border-r md:py-4">
+    <div className="group/app min-h-screen not-has-data-call:max-md:pb-14 not-has-data-call:md:grid not-has-data-call:md:grid-cols-[15rem_minmax(0,1fr)]">
+      {/* On a phone an open panel covers the screen, a call covers any: nothing behind is reached by Tab. */}
+      <header className="flex items-center justify-between bg-sidebar px-3 py-2 group-has-data-call/app:hidden max-md:border-b max-md:group-has-data-panel/app:invisible md:sticky md:top-0 md:z-10 md:h-screen md:flex-col md:items-stretch md:self-start md:border-r md:py-4">
         {workspace === undefined ? (
           <div className="p-2 font-semibold">Workspace</div>
         ) : (

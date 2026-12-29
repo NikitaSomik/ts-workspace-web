@@ -14,6 +14,7 @@ type MeetingFacts = {
   /** Where the user is, such as `2026-12-20T14:05`. */
   startedAt?: string;
   endedAt?: string;
+  limits?: MeetingResource['attributes']['limits'];
   creatorId?: string;
   recording?: {
     language?: MeetingResource['attributes']['language'];
@@ -28,6 +29,7 @@ export function meetingOf({
   name,
   startedAt = '2026-12-20T14:05',
   endedAt,
+  limits = null,
   creatorId = MARTA,
   recording,
 }: MeetingFacts): MeetingResource {
@@ -39,7 +41,7 @@ export function meetingOf({
     attributes: {
       name: name ?? null,
       status: endedAt === undefined ? 'open' : 'ended',
-      limits: null,
+      limits,
       created_at: new Date(startedAt).toISOString(),
       ended_at: endedAt === undefined ? null : new Date(endedAt).toISOString(),
       recorded: recording !== undefined,
@@ -70,6 +72,8 @@ export class PlayedMeet {
   changesHeldUntil: Promise<void> = Promise.resolve();
   /** The reason Meet refuses the name of a new meeting for. */
   refusedName: string | undefined;
+  /** What the call is entered with. */
+  readonly room = { url: 'wss://livekit.example.com', token: 'let-me-in' };
   /** What Meet was asked to start. */
   readonly starts: Schemas['StartMeeting'][] = [];
   /** How many times Meet was asked to end a meeting. */
@@ -199,6 +203,29 @@ export function meetingHandlers(
       meet.meetings = [...meet.meetings, data];
       const body: Schemas['MeetingDocument'] = { jsonapi, data };
       return HttpResponse.json(body, { status: 201, headers: { Location: data.links.self } });
+    }),
+    http.post(api('/meetings/:id/join'), async ({ params }) => {
+      const refused = await refusedChange();
+      if (refused !== undefined) {
+        return refused;
+      }
+      const meeting = find(params['id']);
+      if (meeting === undefined) {
+        return refusal(404);
+      }
+      if (meeting.attributes.status === 'ended') {
+        return refusal(409);
+      }
+      const { recorded, language, recording_state } = meeting.attributes;
+      const body: Schemas['RoomDocument'] = {
+        jsonapi,
+        data: {
+          type: 'rooms',
+          id: meeting.id,
+          attributes: { ...meet.room, recorded, language, recording_state },
+        },
+      };
+      return HttpResponse.json(body);
     }),
     http.post(api('/meetings/:id/end'), async ({ params }) => {
       meet.ends += 1;

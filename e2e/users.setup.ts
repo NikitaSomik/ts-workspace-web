@@ -1,10 +1,11 @@
 import { expect, test, type APIResponse } from '@playwright/test';
-import { jonas, marta, signInToApi } from './user';
+import { secretFromLetter } from './letters';
+import { jonas, marta, olena, signInToApi } from './user';
 
 // A workspace is made by a user who exists already.
 test.describe.configure({ mode: 'serial' });
 
-for (const user of [marta, jonas]) {
+for (const user of [marta, jonas, olena]) {
   // The monolith counts every registration against ten an hour for an address, a refused one
   // too, so a user is registered only when they do not exist yet.
   test(`${user.name} exists`, async ({ request }) => {
@@ -40,6 +41,29 @@ test('Marta Müller has a second workspace with tasks', async ({ page }) => {
   };
   await ensure({ title: 'Fix the login' });
   await ensure({ title: 'Order a camera', description: 'For the product photos.' });
+});
+
+test('Olena Bondar is a member of Harbor Studio', async ({ page, browser }) => {
+  const members = page.getByRole('listitem');
+  await signInToApi(page.request, marta);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Harbor Studio' }).click();
+  await page.getByRole('link', { name: 'Members' }).click();
+  await expect(members.filter({ hasText: marta.email })).toBeVisible();
+  if (await members.filter({ hasText: olena.name }).isVisible()) {
+    return;
+  }
+
+  await page.getByRole('link', { name: 'Invite people' }).click();
+  await page.getByRole('textbox', { name: 'Email' }).fill(olena.email);
+  await page.getByRole('button', { name: 'Send invitation' }).click();
+  await expect(page.getByText(`Invitation sent to ${olena.email}.`)).toBeVisible();
+  const secret = await secretFromLetter(page.request, { to: olena.email, page: 'invitation' });
+  const guest = await (await browser.newContext()).newPage();
+  await signInToApi(guest.request, olena);
+  await guest.goto(`/invitation#${secret}`);
+  await guest.getByRole('button', { name: 'Accept' }).click();
+  await expect(guest.getByRole('heading', { name: 'Tasks' })).toBeVisible();
 });
 
 async function accepted(sending: Promise<APIResponse>) {

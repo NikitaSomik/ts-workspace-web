@@ -10,6 +10,9 @@ export type Recording = {
   state: 'recording' | 'handed_over' | 'empty';
 };
 
+/** What the workspace's plan allows a meeting, fixed at its start. */
+export type Limits = { participants: number; minutes: number };
+
 export type Meeting = {
   id: string;
   workspaceId: string;
@@ -19,6 +22,8 @@ export type Meeting = {
   startedAt: Date;
   /** Missing while the meeting is open. */
   endedAt: Date | undefined;
+  /** Missing when there are none. */
+  limits: Limits | undefined;
   /** Missing when it is not recorded. */
   recording: Recording | undefined;
 };
@@ -35,6 +40,7 @@ export function meetingFrom({
     name: attributes.name ?? undefined,
     startedAt: new Date(attributes.created_at),
     endedAt: attributes.ended_at === null ? undefined : new Date(attributes.ended_at),
+    limits: attributes.limits ?? undefined,
     recording:
       attributes.recording_state === null
         ? undefined
