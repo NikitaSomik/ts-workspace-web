@@ -11,8 +11,20 @@ Which screen: $ARGUMENTS, or those the branch changed.
 axe, the linters and the tests have passed already. This is for what they cannot see. A finding
 is something seen in a screenshot or measured in the page, not guessed from the CSS.
 
-Start the app with the `run-web` skill. Take screenshots with Playwright from a script outside
-the repository.
+Start the app with the `run-web` skill. The rules a screen is held to are in `design-screen`.
+
+```sh
+node .claude/skills/check-screen/screenshots.ts /workspaces/<id>/tasks /sign-in
+```
+
+It takes each address at 375, 768 and 1440 px in both themes, whole pages and whole panels, a
+phone's with a finger for a pointer, and exits with 1 when a page or a panel scrolls sideways. It signs in as Marta of
+`e2e/user.ts`; `--as nobody` is for the pages before sign-in, `--widths 320,767` for other
+widths. In a cloud session add `--chromium /opt/pw-browsers/chromium`. What needs a press first,
+an open menu or a refused form, is taken with a script of your own outside the repository.
+
+Look at every file it names. A screenshot not opened is not a check. When no browser starts, the
+report says that the screen was not looked at.
 
 ## 1. The worst plausible data
 
@@ -32,18 +44,27 @@ empty line where an optional value was, two items that look the same once cut.
 
 ## 2. The widths
 
-320 px, 390 px, both sides of every breakpoint in the screen's CSS (767 and 768), 1280 px and
-1920 px. Load the page anew at each. Light and dark, at least once at a narrow and once at a
-wide width. Then with the browser's text at 200%.
+First 375, 768 and 1440 px in both themes. Then 320 px, 1920 px and both sides of every
+breakpoint in the screen's CSS (767 and 768, 1179 and 1180 for `beside`). Then with the
+browser's text at 200%.
 
-## 3. The keyboard
+At each: does the eye land on one thing first, do the edges line up, is the space inside a group
+smaller than around it, is each radius, gap and colour the one `design-screen` names.
+
+## 3. The states
+
+Loading, empty, nothing found, refused and failed, each seen once: hold, empty or fail the
+request with Playwright's `page.route`. Of each new control: hover, focus, disabled and refused,
+in both themes.
+
+## 4. The keyboard
 
 Without the mouse, from the page's heading to the end of the task: the order makes sense, the
 focus is always visible, a dialog keeps it and gives it back, Escape closes what opened last. A
 refused form leads to its first refused field. What the user typed is still there after an
 error and after going back.
 
-## 4. The words
+## 5. The words
 
 A button says what it does, and the message after it uses the same word. An error says what
 happened and what to do. An empty screen says what to do first.
