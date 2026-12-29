@@ -57,6 +57,11 @@ export function useMayDeleteTasks(workspaceId: string): boolean {
   return useHasPermission(workspaceId, 'delete_tasks');
 }
 
+/** Whether the user may start meetings in the workspace. */
+export function useMayHostMeetings(workspaceId: string): boolean {
+  return useHasPermission(workspaceId, 'host_meetings');
+}
+
 /** Whether the user may change who is in the workspace, and as what. */
 export function useMayManageWorkspace(workspaceId: string): boolean {
   return useHasPermission(workspaceId, 'manage_workspace');

@@ -1,4 +1,4 @@
-import { SOMEONE_GONE, type Member } from '../workspaces/members';
+import { memberName, SOMEONE_GONE, type Member } from '../workspaces/members';
 
 /** `members` is missing until they are loaded, and when they could not be. */
 export function assigneeInWords(
@@ -11,12 +11,5 @@ export function assigneeInWords(
   if (members === undefined) {
     return 'Assigned';
   }
-  return assigneeName(assigneeId, members) ?? SOMEONE_GONE;
-}
-
-export function assigneeName(
-  assigneeId: string,
-  members: Member[] | undefined,
-): string | undefined {
-  return members?.find(({ userId }) => userId === assigneeId)?.name;
+  return memberName(assigneeId, members) ?? SOMEONE_GONE;
 }

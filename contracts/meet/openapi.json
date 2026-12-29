@@ -1,0 +1,1624 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Meet",
+        "version": "1.0.0",
+        "description": "The video meetings of the team workspace platform. Meet is served under the monolith's origin and follows its API: JSON:API 1.1 responses, plain JSON request bodies, and the monolith's `access_token` cookie for authentication. This document is written by hand."
+    },
+    "security": [
+        {
+            "accessToken": []
+        }
+    ],
+    "paths": {
+        "/api/v1/meetings": {
+            "get": {
+                "operationId": "listMeetings",
+                "summary": "List the meetings of a workspace (paginated)",
+                "description": "Takes `view` in the workspace. The last started comes first. Parameters beside those named here are ignored.",
+                "parameters": [
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "required": true,
+                        "style": "deepObject",
+                        "explode": true,
+                        "schema": {
+                            "type": "object",
+                            "required": [
+                                "workspace_id"
+                            ],
+                            "properties": {
+                                "workspace_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "status": {
+                                    "type": "string",
+                                    "enum": [
+                                        "open",
+                                        "ended"
+                                    ],
+                                    "description": "Without it, meetings of both"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "style": "deepObject",
+                        "explode": true,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "number": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 10000,
+                                    "default": 1
+                                },
+                                "size": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100,
+                                    "default": 20
+                                }
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of the workspace's meetings; one past the last has none",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeetingListDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "links": {
+                                        "first": "/api/v1/meetings?filter[workspace_id]=019a7c2e-5b1d-7c3a-9f4e-2a6b8c0d1e2f&filter[status]=open&page[number]=1&page[size]=20",
+                                        "last": "/api/v1/meetings?filter[workspace_id]=019a7c2e-5b1d-7c3a-9f4e-2a6b8c0d1e2f&filter[status]=open&page[number]=1&page[size]=20",
+                                        "prev": null,
+                                        "next": null
+                                    },
+                                    "data": [
+                                        {
+                                            "type": "meetings",
+                                            "id": "019a7c2e-9d41-7b0c-8a53-0f6e4d2c1b7a",
+                                            "attributes": {
+                                                "name": "Weekly sync",
+                                                "status": "open",
+                                                "limits": {
+                                                    "participants": 10,
+                                                    "minutes": 120
+                                                },
+                                                "created_at": "2026-11-14T10:00:00+00:00",
+                                                "ended_at": null,
+                                                "recorded": false,
+                                                "language": null,
+                                                "recording_state": null
+                                            },
+                                            "relationships": {
+                                                "workspace": {
+                                                    "data": {
+                                                        "type": "workspaces",
+                                                        "id": "019a7c2e-5b1d-7c3a-9f4e-2a6b8c0d1e2f"
+                                                    }
+                                                },
+                                                "creator": {
+                                                    "data": {
+                                                        "type": "users",
+                                                        "id": "7"
+                                                    }
+                                                }
+                                            },
+                                            "links": {
+                                                "self": "/api/v1/meetings/019a7c2e-9d41-7b0c-8a53-0f6e4d2c1b7a"
+                                            }
+                                        }
+                                    ],
+                                    "meta": {
+                                        "page": {
+                                            "current": 1,
+                                            "size": 20,
+                                            "total": 1,
+                                            "last": 1
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The query cannot be decoded, such as `%zz` in a value",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "400",
+                                            "detail": "Bad Request."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No `access_token` cookie, or a token that is expired, forged, not signed with RS256 or names no user, or one the monolith refuses, such as a token logged out",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "401",
+                                            "detail": "Unauthorized."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The workspace does not exist or the user is not a member of it; the two are not told apart",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "404",
+                                            "detail": "Not Found."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "`filter[workspace_id]` is missing, empty or not a UUID; `filter[status]` is empty or neither `open` nor `ended`; `page[number]` or `page[size]` is empty, not a whole number or out of its bounds. Every wrong parameter is refused, each by its name",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "422",
+                                            "detail": "This value should not be blank.",
+                                            "source": {
+                                                "parameter": "filter[workspace_id]"
+                                            }
+                                        },
+                                        {
+                                            "status": "422",
+                                            "detail": "This value should be between 1 and 100.",
+                                            "source": {
+                                                "parameter": "page[size]"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The monolith is down, does not answer within 2 seconds or answers something unexpected; Meet never guesses a permission. The answer about a member is kept up to 15 minutes, 5 while the monolith's signals are lost, never past the access token's own expiry, and a refusal 30 seconds; a signal makes Meet forget it sooner. A member's access kept before the monolith went down still serves until it expires",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "503",
+                                            "detail": "Service Unavailable."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "startMeeting",
+                "summary": "Start a meeting in a workspace",
+                "description": "Takes `host_meetings` in the workspace. The meeting is `open` at once, and the limits of the workspace's plan are fixed with it. The creator may name it and may choose to record it, with its language; all are fixed with it. Fields the body carries beside `workspace_id`, `name`, `recorded` and `language` are ignored.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StartMeeting"
+                            },
+                            "example": {
+                                "workspace_id": "019a7c2e-5b1d-7c3a-9f4e-2a6b8c0d1e2f",
+                                "name": "Weekly sync",
+                                "recorded": true,
+                                "language": "uk"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The meeting, started",
+                        "headers": {
+                            "Location": {
+                                "description": "The path of the meeting",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeetingDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "data": {
+                                        "type": "meetings",
+                                        "id": "019a7c2e-9d41-7b0c-8a53-0f6e4d2c1b7a",
+                                        "attributes": {
+                                            "name": "Weekly sync",
+                                            "status": "open",
+                                            "limits": {
+                                                "participants": 10,
+                                                "minutes": 120
+                                            },
+                                            "created_at": "2026-11-14T10:00:00+00:00",
+                                            "ended_at": null,
+                                            "recorded": true,
+                                            "language": "uk",
+                                            "recording_state": "recording"
+                                        },
+                                        "relationships": {
+                                            "workspace": {
+                                                "data": {
+                                                    "type": "workspaces",
+                                                    "id": "019a7c2e-5b1d-7c3a-9f4e-2a6b8c0d1e2f"
+                                                }
+                                            },
+                                            "creator": {
+                                                "data": {
+                                                    "type": "users",
+                                                    "id": "7"
+                                                }
+                                            }
+                                        },
+                                        "links": {
+                                            "self": "/api/v1/meetings/019a7c2e-9d41-7b0c-8a53-0f6e4d2c1b7a"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The body is not a JSON object",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "400",
+                                            "detail": "Bad Request."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No `access_token` cookie, or a token that is expired, forged, not signed with RS256 or names no user, or one the monolith refuses, such as a token logged out",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "401",
+                                            "detail": "Unauthorized."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user is a member of the workspace without `host_meetings`; or the request was sent by a page of another origin than the application's (`Origin` present and not `APPLICATION_ORIGIN`), with `source.header` `Origin`; the monolith is not asked",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "403",
+                                            "detail": "Forbidden."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The workspace does not exist or the user is not a member of it; the two are not told apart",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "404",
+                                            "detail": "Not Found."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "The body is larger than 64 KiB",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "413",
+                                            "detail": "Content Too Large."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "The body is not sent as `application/json`",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "415",
+                                            "detail": "The request body must be sent as application/json.",
+                                            "source": {
+                                                "header": "Content-Type"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "`workspace_id` is missing, empty, not a string or not a UUID; `name` is not a string, shows nothing (empty, only spaces or only invisible characters), is longer than 200 characters, or has line breaks, other control characters or changes of text direction; `recorded` is not a boolean; `language` is not a string, empty, not one of `en`, `de`, `uk`, or given without `recorded: true`. Fields of a wrong type are refused alone, each with its pointer; only when every type is right are the values checked, and every wrong value is refused",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "422",
+                                            "detail": "This value is not a valid UUID.",
+                                            "source": {
+                                                "pointer": "/workspace_id"
+                                            }
+                                        },
+                                        {
+                                            "status": "422",
+                                            "detail": "The value you selected is not a valid choice. Use \"en\", \"de\" or \"uk\".",
+                                            "source": {
+                                                "pointer": "/language"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The monolith is down, does not answer within 2 seconds or answers something unexpected; Meet never guesses a permission. The answer about a member is kept up to 15 minutes, 5 while the monolith's signals are lost, never past the access token's own expiry, and a refusal 30 seconds; a signal makes Meet forget it sooner. A member's access kept before the monolith went down still serves until it expires",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "503",
+                                            "detail": "Service Unavailable."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/meetings/{id}": {
+            "get": {
+                "operationId": "readMeeting",
+                "summary": "Read a meeting",
+                "description": "Takes `view` in the meeting's workspace, as the monolith answers it; Meet keeps that answer for 5 minutes, so a member who loses `view` may still read the meeting until it expires.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The meeting",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeetingDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "data": {
+                                        "type": "meetings",
+                                        "id": "019a7c2e-9d41-7b0c-8a53-0f6e4d2c1b7a",
+                                        "attributes": {
+                                            "name": "Weekly sync",
+                                            "status": "open",
+                                            "limits": {
+                                                "participants": 10,
+                                                "minutes": 120
+                                            },
+                                            "created_at": "2026-11-14T10:00:00+00:00",
+                                            "ended_at": null,
+                                            "recorded": false,
+                                            "language": null,
+                                            "recording_state": null
+                                        },
+                                        "relationships": {
+                                            "workspace": {
+                                                "data": {
+                                                    "type": "workspaces",
+                                                    "id": "019a7c2e-5b1d-7c3a-9f4e-2a6b8c0d1e2f"
+                                                }
+                                            },
+                                            "creator": {
+                                                "data": {
+                                                    "type": "users",
+                                                    "id": "7"
+                                                }
+                                            }
+                                        },
+                                        "links": {
+                                            "self": "/api/v1/meetings/019a7c2e-9d41-7b0c-8a53-0f6e4d2c1b7a"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No `access_token` cookie, or a token that is expired, forged, not signed with RS256 or names no user, or one the monolith refuses, such as a token logged out",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "401",
+                                            "detail": "Unauthorized."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The meeting does not exist, the id is not a UUID, or the user is not a member of the meeting's workspace; none is told apart from the others",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "404",
+                                            "detail": "Not Found."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The monolith is down, does not answer within 2 seconds or answers something unexpected; Meet never guesses a permission. The answer about a member is kept up to 15 minutes, 5 while the monolith's signals are lost, never past the access token's own expiry, and a refusal 30 seconds; a signal makes Meet forget it sooner. A member's access kept before the monolith went down still serves until it expires",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "503",
+                                            "detail": "Service Unavailable."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/meetings/{id}/join": {
+            "post": {
+                "operationId": "joinMeeting",
+                "summary": "Join a meeting",
+                "description": "Takes `view` in the meeting's workspace, as the monolith answers it, and no request body; Meet keeps that answer for 5 minutes, so a member who loses `view` may still join until it expires. The first join opens the meeting's room in LiveKit, with the limit of participants fixed when the meeting started; joins at once open one room. The browser then connects to LiveKit itself, at `attributes.url` with `attributes.token`. The token is the user's for this room only and is good for ten minutes, which is the time to connect, not the time to stay.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "LiveKit's address and a LiveKit token of the user for the meeting's room. The room is named by the meeting's id. Sent with `Cache-Control: no-store`.",
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "example": "no-store"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RoomDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "data": {
+                                        "type": "rooms",
+                                        "id": "019a7c2e-9d41-7b0c-8a53-0f6e4d2c1b7a",
+                                        "attributes": {
+                                            "url": "wss://livekit.example.com",
+                                            "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3In0.signature",
+                                            "recorded": false,
+                                            "language": null,
+                                            "recording_state": null
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No `access_token` cookie, or a token that is expired, forged, not signed with RS256 or names no user, or one the monolith refuses, such as a token logged out",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "401",
+                                            "detail": "Unauthorized."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The request was sent by a page of another origin than the application's (`Origin` present and not `APPLICATION_ORIGIN`); the monolith is not asked",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "403",
+                                            "detail": "Forbidden.",
+                                            "source": {
+                                                "header": "Origin"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The meeting does not exist, the id is not a UUID, or the user is not a member of the meeting's workspace or has lost `view` in it since; none is told apart from the others, also when the meeting has ended",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "404",
+                                            "detail": "Not Found."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The meeting has ended; an ended meeting is not joined again",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "409",
+                                            "detail": "The meeting has ended."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The monolith is down, does not answer within 2 seconds or answers something unexpected, on a request whose answer Meet does not keep, or LiveKit does not open the room within 2 seconds on the first join. Nothing is kept of a room that was not opened: the next join tries again. Also a join that has waited 3 seconds for another join or an end that holds the meeting",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "503",
+                                            "detail": "Service Unavailable."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/meetings/{id}/end": {
+            "post": {
+                "operationId": "endMeeting",
+                "summary": "End a meeting",
+                "description": "Only the creator of the meeting ends it, and no request body is taken. Meet closes the meeting's room in LiveKit, which disconnects whoever is in it, and marks the meeting `ended` at that moment, for good. A meeting nobody joined has no room and ends without LiveKit. A meeting also ends without this call: when its limit of minutes is up, within ten seconds, when nobody has joined it within 15 minutes of its start, and when LiveKit reports that its room has finished, which it does once everyone has left.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "The meeting is ended and its room is closed"
+                    },
+                    "401": {
+                        "description": "No `access_token` cookie, or a token that is expired, forged, not signed with RS256 or names no user, or one the monolith refuses, such as a token logged out",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "401",
+                                            "detail": "Unauthorized."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "A member of the meeting's workspace who did not start the meeting, also when it has ended; or the request was sent by a page of another origin than the application's (`Origin` present and not `APPLICATION_ORIGIN`), with `source.header` `Origin`; the monolith is not asked",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "403",
+                                            "detail": "Forbidden."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The meeting does not exist, the id is not a UUID, or the user is not a member of the meeting's workspace or has lost `view` in it since, the creator included; none is told apart from the others, also when the meeting has ended",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "404",
+                                            "detail": "Not Found."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The meeting has ended already, by its creator, its time limit or LiveKit, or because nobody had joined it; an ended meeting is not ended again and keeps the moment of its first end",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "409",
+                                            "detail": "The meeting has ended."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The monolith is down, does not answer within 2 seconds or answers something unexpected, on a request whose answer Meet does not keep, or LiveKit does not close the room within 2 seconds. The meeting stays open and the creator may ask again. Also an end that has waited 3 seconds for a join that is opening the room",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "503",
+                                            "detail": "Service Unavailable."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/v1/livekit/webhook": {
+            "post": {
+                "operationId": "receiveLiveKitWebhook",
+                "summary": "Receive a webhook of LiveKit",
+                "description": "Called by LiveKit, not by a browser: the path is outside `/api`, which is all nginx routes to Meet from outside. No cookie is read. LiveKit signs each webhook with the API key Meet holds for it: the `Authorization` header carries a token signed with the API secret that holds the SHA-256 of the body, and Meet verifies both before it reads the body. Of all that LiveKit sends, Meet acts on two events. On `room_finished` the meeting whose id is the room's name is marked `ended`. On `track_published`, for an audio track in the room of a recorded meeting, the track is stored, to be recorded right after the answer; a track stored already stays as it is. Every other event or kind of track, a room no meeting has, a track of a meeting not recorded, and the finished room of a meeting that has ended already change nothing and are answered `200`, so that LiveKit does not send them again.",
+                "security": [
+                    {
+                        "liveKitSignature": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/webhook+json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "LiveKit's `WebhookEvent`. Meet reads `event`, `room.name` and, for a published track, `track.sid`, `track.type` and `participant.identity`, and ignores the rest.",
+                                "properties": {
+                                    "event": {
+                                        "type": "string",
+                                        "example": "room_finished"
+                                    },
+                                    "room": {
+                                        "type": "object",
+                                        "properties": {
+                                            "name": {
+                                                "type": "string",
+                                                "description": "The meeting's id"
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "example": {
+                                "event": "room_finished",
+                                "room": {
+                                    "sid": "RM_x7Kq2LmP9aBc",
+                                    "name": "019a7c2e-9d41-7b0c-8a53-0f6e4d2c1b7a"
+                                },
+                                "id": "EV_p3Nf8QzT1uVw",
+                                "createdAt": "1794722697"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The webhook is signed by LiveKit. The meeting of a finished room is ended, the audio track published in a recorded meeting is stored; anything else is ignored. No body"
+                    },
+                    "400": {
+                        "description": "Signed by LiveKit, and not a webhook Meet can read: LiveKit writes its webhooks in a way this Meet does not know",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "400",
+                                            "detail": "Bad Request."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No `Authorization` header, or a token that is not signed with LiveKit's API secret, is not issued by Meet's API key, is expired or was signed for another body",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "401",
+                                            "detail": "Unauthorized."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "A body over 256 KiB",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "413",
+                                            "detail": "Content Too Large."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The webhook has waited 3 seconds for a join or an end that holds the meeting; LiveKit sends it again",
+                        "content": {
+                            "application/vnd.api+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDocument"
+                                },
+                                "example": {
+                                    "jsonapi": {
+                                        "version": "1.1"
+                                    },
+                                    "errors": [
+                                        {
+                                            "status": "503",
+                                            "detail": "Service Unavailable."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "accessToken": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "access_token",
+                "description": "The monolith's access token: a JWT signed with RS256 that names the user by id in `sub`. Issued by the monolith's login and refresh; Meet only verifies it."
+            },
+            "liveKitSignature": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "Authorization",
+                "description": "LiveKit's signature of a webhook: a JWT signed with HS256 and the API secret, issued by the API key, whose `sha256` claim is the SHA-256 of the body in base64. Not a bearer token: the header holds the token alone."
+            }
+        },
+        "schemas": {
+            "StartMeeting": {
+                "type": "object",
+                "required": [
+                    "workspace_id"
+                ],
+                "properties": {
+                    "workspace_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "The workspace the meeting is for"
+                    },
+                    "name": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "What the meeting is about, on one line; fixed for the meeting's life. Spaces around it are dropped before it is checked"
+                    },
+                    "recorded": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether the meeting's audio is recorded; fixed for the meeting's life"
+                    },
+                    "language": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "en",
+                                    "de",
+                                    "uk"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "The language the meeting is spoken in, given only with `recorded: true`; without one, Transcript detects it"
+                    }
+                }
+            },
+            "JsonApiObject": {
+                "type": "object",
+                "description": "The top-level \"jsonapi\" member every document carries",
+                "required": [
+                    "version"
+                ],
+                "properties": {
+                    "version": {
+                        "type": "string",
+                        "const": "1.1"
+                    }
+                }
+            },
+            "MeetingDocument": {
+                "type": "object",
+                "required": [
+                    "jsonapi",
+                    "data"
+                ],
+                "properties": {
+                    "jsonapi": {
+                        "$ref": "#/components/schemas/JsonApiObject"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Meeting"
+                    }
+                }
+            },
+            "MeetingListDocument": {
+                "type": "object",
+                "required": [
+                    "jsonapi",
+                    "links",
+                    "data",
+                    "meta"
+                ],
+                "properties": {
+                    "jsonapi": {
+                        "$ref": "#/components/schemas/JsonApiObject"
+                    },
+                    "links": {
+                        "type": "object",
+                        "required": [
+                            "first",
+                            "last",
+                            "prev",
+                            "next"
+                        ],
+                        "properties": {
+                            "first": {
+                                "type": "string",
+                                "description": "A path with its query"
+                            },
+                            "last": {
+                                "type": "string",
+                                "description": "A path with its query"
+                            },
+                            "prev": {
+                                "oneOf": [
+                                    {
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ],
+                                "description": "`null` on the first page; from past the last page it leads to the last"
+                            },
+                            "next": {
+                                "oneOf": [
+                                    {
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ],
+                                "description": "`null` on the last page and past it"
+                            }
+                        }
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Meeting"
+                        }
+                    },
+                    "meta": {
+                        "type": "object",
+                        "required": [
+                            "page"
+                        ],
+                        "properties": {
+                            "page": {
+                                "type": "object",
+                                "required": [
+                                    "current",
+                                    "size",
+                                    "total",
+                                    "last"
+                                ],
+                                "properties": {
+                                    "current": {
+                                        "type": "integer"
+                                    },
+                                    "size": {
+                                        "type": "integer"
+                                    },
+                                    "total": {
+                                        "type": "integer",
+                                        "description": "How many meetings there are on all the pages"
+                                    },
+                                    "last": {
+                                        "type": "integer",
+                                        "description": "The number of the last page; 1 when there are no meetings"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "Meeting": {
+                "type": "object",
+                "required": [
+                    "type",
+                    "id",
+                    "attributes",
+                    "relationships",
+                    "links"
+                ],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "const": "meetings"
+                    },
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "A UUIDv7"
+                    },
+                    "attributes": {
+                        "type": "object",
+                        "required": [
+                            "name",
+                            "status",
+                            "limits",
+                            "created_at",
+                            "ended_at",
+                            "recorded",
+                            "language",
+                            "recording_state"
+                        ],
+                        "properties": {
+                            "name": {
+                                "oneOf": [
+                                    {
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ],
+                                "description": "What its creator called it when starting it; `null` when they gave no name, and for meetings started before names existed"
+                            },
+                            "status": {
+                                "type": "string",
+                                "enum": [
+                                    "open",
+                                    "ended"
+                                ],
+                                "description": "`open` from the moment the meeting is started, then `ended` for good"
+                            },
+                            "limits": {
+                                "oneOf": [
+                                    {
+                                        "$ref": "#/components/schemas/Limits"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ],
+                                "description": "What the workspace's plan allowed when the meeting started; `null` when the plan did not bound meetings"
+                            },
+                            "created_at": {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            "ended_at": {
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ],
+                                "description": "When the meeting ended: its creator ended it, its minutes ran out, LiveKit reported its room finished, or nobody joined it within 15 minutes of its start. `null` while the meeting is open"
+                            },
+                            "recorded": {
+                                "type": "boolean",
+                                "description": "Whether the meeting's audio is recorded, as its creator chose when starting it; fixed for its life. Meetings started before recordings existed are `false`"
+                            },
+                            "language": {
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "en",
+                                            "de",
+                                            "uk"
+                                        ]
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ],
+                                "description": "The language of a recorded meeting, as its creator gave it; `null` when none was given, and for a meeting not recorded"
+                            },
+                            "recording_state": {
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "recording",
+                                            "handed_over",
+                                            "empty"
+                                        ]
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ],
+                                "description": "Where the recording stands, so that the page knows whether to wait for a transcript: `recording` from the start of the meeting until Transcript has taken its recording, then `handed_over`; `empty` when the meeting ended with no audio track, so there is no transcript to wait for; in the rare case that LiveKit tells of a track only after the end, it turns into `recording`. `null` when the meeting is not recorded"
+                            }
+                        }
+                    },
+                    "relationships": {
+                        "type": "object",
+                        "required": [
+                            "workspace",
+                            "creator"
+                        ],
+                        "properties": {
+                            "workspace": {
+                                "type": "object",
+                                "required": [
+                                    "data"
+                                ],
+                                "properties": {
+                                    "data": {
+                                        "type": "object",
+                                        "required": [
+                                            "type",
+                                            "id"
+                                        ],
+                                        "properties": {
+                                            "type": {
+                                                "type": "string",
+                                                "const": "workspaces"
+                                            },
+                                            "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "creator": {
+                                "type": "object",
+                                "required": [
+                                    "data"
+                                ],
+                                "description": "The member who started the meeting",
+                                "properties": {
+                                    "data": {
+                                        "type": "object",
+                                        "required": [
+                                            "type",
+                                            "id"
+                                        ],
+                                        "properties": {
+                                            "type": {
+                                                "type": "string",
+                                                "const": "users"
+                                            },
+                                            "id": {
+                                                "type": "string",
+                                                "examples": [
+                                                    "7"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "links": {
+                        "type": "object",
+                        "required": [
+                            "self"
+                        ],
+                        "properties": {
+                            "self": {
+                                "type": "string",
+                                "examples": [
+                                    "/api/v1/meetings/019a7c2e-9d41-7b0c-8a53-0f6e4d2c1b7a"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            "Limits": {
+                "type": "object",
+                "required": [
+                    "participants",
+                    "minutes"
+                ],
+                "properties": {
+                    "participants": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "How many participants the meeting holds"
+                    },
+                    "minutes": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "How long the meeting may last"
+                    }
+                }
+            },
+            "ErrorDocument": {
+                "type": "object",
+                "required": [
+                    "jsonapi",
+                    "errors"
+                ],
+                "properties": {
+                    "jsonapi": {
+                        "$ref": "#/components/schemas/JsonApiObject"
+                    },
+                    "errors": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Error": {
+                "type": "object",
+                "required": [
+                    "status",
+                    "detail"
+                ],
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "description": "The HTTP status, as a string"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "object",
+                        "description": "What in the request the error is about",
+                        "properties": {
+                            "pointer": {
+                                "type": "string",
+                                "description": "A JSON Pointer to a value in the request body"
+                            },
+                            "parameter": {
+                                "type": "string",
+                                "description": "The name of a query parameter"
+                            },
+                            "header": {
+                                "type": "string",
+                                "description": "The name of a request header"
+                            }
+                        }
+                    }
+                }
+            },
+            "RoomDocument": {
+                "type": "object",
+                "required": [
+                    "jsonapi",
+                    "data"
+                ],
+                "properties": {
+                    "jsonapi": {
+                        "$ref": "#/components/schemas/JsonApiObject"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Room"
+                    }
+                }
+            },
+            "Room": {
+                "type": "object",
+                "description": "LiveKit's side of a meeting, as one user enters it",
+                "required": [
+                    "type",
+                    "id",
+                    "attributes"
+                ],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "rooms"
+                        ]
+                    },
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "The meeting's id, which is the room's name in LiveKit"
+                    },
+                    "attributes": {
+                        "type": "object",
+                        "required": [
+                            "url",
+                            "token",
+                            "recorded",
+                            "language",
+                            "recording_state"
+                        ],
+                        "properties": {
+                            "url": {
+                                "type": "string",
+                                "format": "uri",
+                                "description": "LiveKit's address for the browser",
+                                "example": "wss://livekit.example.com"
+                            },
+                            "token": {
+                                "type": "string",
+                                "description": "The LiveKit token: the user's id as its identity, the grant to join this room only"
+                            },
+                            "recorded": {
+                                "type": "boolean",
+                                "description": "Whether the meeting is recorded, so that the page tells the participant before they enter"
+                            },
+                            "language": {
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "en",
+                                            "de",
+                                            "uk"
+                                        ]
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ],
+                                "description": "The language of a recorded meeting, as its creator gave it; `null` when none was given, and for a meeting not recorded"
+                            },
+                            "recording_state": {
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "recording",
+                                            "handed_over",
+                                            "empty"
+                                        ]
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ],
+                                "description": "Where the recording stands, as in the meeting itself. `null` when the meeting is not recorded"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

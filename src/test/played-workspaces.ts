@@ -34,7 +34,7 @@ export function workspaceOf(number: number, name: string): WorkspaceResource {
     attributes: {
       name,
       role: 'owner',
-      permissions: ['view', 'manage_workspace', 'work_on_tasks', 'delete_tasks'],
+      permissions: ['view', 'manage_workspace', 'work_on_tasks', 'delete_tasks', 'host_meetings'],
       created_at: '2026-12-01T09:00:00+00:00',
     },
     links: { self: `/api/v1/workspaces/${id}`, members: `/api/v1/workspaces/${id}/members` },

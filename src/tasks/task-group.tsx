@@ -1,14 +1,9 @@
 import type { UseInfiniteQueryResult } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useId, useRef, useState } from 'react';
-import { Badge } from '#components/ui/badge';
-import { Card } from '#components/ui/card';
-import { moveFocus } from '../ui/focus';
-import { NotAnswering } from '../ui/not-answering';
+import { ListGroup } from '../ui/list-group';
 import { PersonAvatar } from '../ui/person-avatar';
-import { ShowMore } from '../ui/show-more';
-import type { Member } from '../workspaces/members';
-import { assigneeInWords, assigneeName } from './assignee';
+import { memberName, type Member } from '../workspaces/members';
+import { assigneeInWords } from './assignee';
 import { Due } from './due';
 import { StatusIcon } from './status-icon';
 import { STATUS_NAMES, type Task, type TaskStatus } from './task';
@@ -22,68 +17,19 @@ type TaskGroupProps = {
 
 /** The tasks of one status; nothing until they are loaded, and nothing when there are none. */
 export function TaskGroup({ status, group, members }: TaskGroupProps) {
-  const headingId = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [isAskedAgain, setIsAskedAgain] = useState(false);
-
-  // "Try again" goes away with the failure, and the keyboard goes on from what came instead.
-  const isAnsweredAgain = isAskedAgain && group.data !== undefined;
-  useEffect(() => {
-    if (!isAnsweredAgain) {
-      return;
-    }
-    const next = heading.current ?? document.querySelector('h1');
-    if (next !== null) {
-      moveFocus({ to: next, from: null });
-    }
-  }, [isAnsweredAgain]);
-
-  if ((group.isPending && !isAskedAgain) || group.data?.total === 0) {
-    return null;
-  }
+  const tasks = group.data?.tasks ?? [];
 
   return (
-    <section aria-labelledby={headingId}>
-      <Card className="gap-0 py-0">
-        <div className="flex items-center gap-2 px-4 py-3">
-          <StatusIcon status={status} />
-          <h2 ref={heading} id={headingId} tabIndex={-1} className="font-semibold outline-none">
-            {STATUS_NAMES[status]}
-          </h2>
-          {group.data !== undefined && <Badge variant="secondary">{group.data.total}</Badge>}
-        </div>
-        {group.data === undefined ? (
-          <div className="border-t p-3">
-            <NotAnswering
-              isRetrying={group.isPending}
-              onRetry={() => {
-                setIsAskedAgain(true);
-                void group.refetch();
-              }}
-            />
-          </div>
-        ) : (
-          <Rows group={group} tasks={group.data.tasks} members={members} />
-        )}
-      </Card>
-    </section>
-  );
-}
-
-type RowsProps = Pick<TaskGroupProps, 'group' | 'members'> & { tasks: Task[] };
-
-function Rows({ group, tasks, members }: RowsProps) {
-  const list = useRef<HTMLUListElement>(null);
-
-  return (
-    <>
-      <ul ref={list}>
-        {tasks.map((task) => (
-          <Row key={task.id} task={task} members={members} />
-        ))}
-      </ul>
-      <ShowMore pages={group} list={list} shown={tasks.length} />
-    </>
+    <ListGroup
+      title={STATUS_NAMES[status]}
+      icon={<StatusIcon status={status} />}
+      list={group}
+      shown={tasks.length}
+    >
+      {tasks.map((task) => (
+        <Row key={task.id} task={task} members={members} />
+      ))}
+    </ListGroup>
   );
 }
 
@@ -118,7 +64,7 @@ function Assignee({ assigneeId, members }: AssigneeProps) {
       {assigneeId === undefined ? (
         <span className="size-6 flex-none rounded-full border border-dashed border-control" />
       ) : (
-        <PersonAvatar name={assigneeName(assigneeId, members)} />
+        <PersonAvatar name={memberName(assigneeId, members)} />
       )}
       <span className="truncate">{assigneeInWords(assigneeId, members)}</span>
     </span>

@@ -1,0 +1,43 @@
+import type { components } from '../api/generated/meet';
+
+export type MeetingStatus = 'open' | 'ended';
+export type MeetingLanguage = 'en' | 'de' | 'uk';
+
+export type Recording = {
+  /** Missing when it is left to be detected. */
+  language: MeetingLanguage | undefined;
+  /** `empty`: the meeting ended and nobody had been heard. */
+  state: 'recording' | 'handed_over' | 'empty';
+};
+
+export type Meeting = {
+  id: string;
+  workspaceId: string;
+  /** The one who started it, and the only one who may end it. */
+  creatorId: string;
+  name: string | undefined;
+  startedAt: Date;
+  /** Missing while the meeting is open. */
+  endedAt: Date | undefined;
+  /** Missing when it is not recorded. */
+  recording: Recording | undefined;
+};
+
+export function meetingFrom({
+  id,
+  attributes,
+  relationships,
+}: components['schemas']['Meeting']): Meeting {
+  return {
+    id,
+    workspaceId: relationships.workspace.data.id,
+    creatorId: relationships.creator.data.id,
+    name: attributes.name ?? undefined,
+    startedAt: new Date(attributes.created_at),
+    endedAt: attributes.ended_at === null ? undefined : new Date(attributes.ended_at),
+    recording:
+      attributes.recording_state === null
+        ? undefined
+        : { language: attributes.language ?? undefined, state: attributes.recording_state },
+  };
+}

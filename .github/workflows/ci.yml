@@ -70,16 +70,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Read which monolith the contract is from
-        id: monolith
-        run: echo "commit=$(cat contracts/monolith/COMMIT)" >> "$GITHUB_OUTPUT"
+      - name: Read which services the contracts are from
+        id: contracts
+        run: |
+          echo "monolith=$(cat contracts/monolith/COMMIT)" >> "$GITHUB_OUTPUT"
+          echo "meet=$(cat contracts/meet/COMMIT)" >> "$GITHUB_OUTPUT"
 
       - name: Checkout the monolith
         uses: actions/checkout@v7
         with:
           repository: NikitaSomik/php-workspace-service
-          ref: ${{ steps.monolith.outputs.commit }}
+          ref: ${{ steps.contracts.outputs.monolith }}
           path: monolith
+
+      - name: Checkout Meet
+        uses: actions/checkout@v7
+        with:
+          repository: NikitaSomik/go-meet-service
+          ref: ${{ steps.contracts.outputs.meet }}
+          path: meet
 
       # Compiling PHP's extensions takes minutes, and the image changes only with its Dockerfile.
       - name: Cache the monolith's image
@@ -110,10 +119,22 @@ jobs:
       - name: Start the monolith
         working-directory: monolith
         run: |
+          echo "MEET_SERVICE_TOKEN=$(openssl rand -hex 32)" >> .env.local
           docker compose run --rm --no-deps app composer install --no-interaction --prefer-dist
           make up
           docker compose exec -T app php bin/console lexik:jwt:generate-keypair --skip-if-exists
           docker compose exec -T app php bin/console doctrine:migrations:migrate --no-interaction
+
+      # Without Egress and Transcript: a test may choose a recording, and none is made.
+      - name: Start Meet and LiveKit
+        working-directory: meet
+        run: |
+          {
+            echo "ACCESS_TOKEN_PUBLIC_KEY=\"$(cat ../monolith/config/jwt/public.pem)\""
+            echo "MONOLITH_SERVICE_TOKEN=$(grep '^MEET_SERVICE_TOKEN=' ../monolith/.env.local | cut -d= -f2-)"
+            echo "RECORDINGS_TOKEN=$(openssl rand -hex 32)"
+          } > .env.local
+          docker compose -f compose.yaml -f compose.monolith.yaml up -d --wait meet livekit
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6

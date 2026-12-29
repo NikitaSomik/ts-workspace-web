@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
-# Copies the monolith's OpenAPI file as it is at a branch, tag or commit, and records the
-# commit, so that a build never depends on what the monolith's main says that day.
+# Copies the OpenAPI files of the monolith and of Meet as they are at a branch, tag or commit of
+# each, and records the commits, so that a build never depends on what a service's main says
+# that day.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-repository=NikitaSomik/php-workspace-service
-commit=$(git ls-remote "https://github.com/$repository" "${1:-main}" | cut -f1 | head -1)
-commit=${commit:-$1}
+copy() {
+    local service=$1 repository=$2 ref=$3 commit
+    commit=$(git ls-remote "https://github.com/$repository" "$ref" | cut -f1 | head -1)
+    commit=${commit:-$ref}
 
-curl --fail --silent --show-error --max-time 30 \
-    --output contracts/monolith/openapi.json.new \
-    "https://raw.githubusercontent.com/$repository/$commit/docs/openapi.json"
-mv contracts/monolith/openapi.json.new contracts/monolith/openapi.json
-echo "$commit" > contracts/monolith/COMMIT
-echo "contracts/monolith: the monolith at $commit"
+    mkdir -p "contracts/$service"
+    curl --fail --silent --show-error --max-time 30 \
+        --output "contracts/$service/openapi.json.new" \
+        "https://raw.githubusercontent.com/$repository/$commit/docs/openapi.json"
+    mv "contracts/$service/openapi.json.new" "contracts/$service/openapi.json"
+    echo "$commit" > "contracts/$service/COMMIT"
+    echo "contracts/$service: $repository at $commit"
+}
+
+copy monolith NikitaSomik/php-workspace-service "${1:-main}"
+copy meet NikitaSomik/go-meet-service "${2:-main}"

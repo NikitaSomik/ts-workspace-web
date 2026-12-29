@@ -24,7 +24,11 @@ export function PageTitle({ children }: TitleProps) {
   }, []);
 
   return (
-    <h1 ref={heading} className="text-2xl font-semibold tracking-tight outline-none" tabIndex={-1}>
+    <h1
+      ref={heading}
+      className="text-2xl font-semibold tracking-tight wrap-anywhere outline-none"
+      tabIndex={-1}
+    >
       {children}
     </h1>
   );
