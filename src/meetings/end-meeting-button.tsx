@@ -33,7 +33,7 @@ export function EndMeetingButton({ meeting }: { meeting: Meeting }) {
     try {
       await queryClient.fetchQuery({ ...meetingQuery(meeting.id), staleTime: 0, retry: false });
     } catch {
-      queryClient.setQueryData(queryKey, { ...meeting, endedAt: new Date() });
+      queryClient.setQueryData(queryKey, { ...meeting, status: 'ended' });
       void queryClient.invalidateQueries({ queryKey });
     }
   }

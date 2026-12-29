@@ -8,6 +8,7 @@ type SelectFieldProps<Value extends string> = {
   value: Value;
   onChange: (value: Value) => void;
   hint: string;
+  isDisabled?: boolean;
 };
 
 export function SelectField<Value extends string>({
@@ -17,6 +18,7 @@ export function SelectField<Value extends string>({
   value,
   onChange,
   hint,
+  isDisabled = false,
 }: SelectFieldProps<Value>) {
   const control = useControlProps({ hint, error: undefined });
 
@@ -27,6 +29,7 @@ export function SelectField<Value extends string>({
         className="w-full"
         name={name}
         value={value}
+        disabled={isDisabled}
         onChange={(event) => {
           const chosen = options.find((option) => option.value === event.target.value);
           if (chosen !== undefined) {

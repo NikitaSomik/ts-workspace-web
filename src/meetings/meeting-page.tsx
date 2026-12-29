@@ -71,7 +71,7 @@ function Content({ meeting, workspaceId, userId }: ContentProps) {
 function Facts({ meeting, userId }: { meeting: Meeting; userId: string }) {
   const { startedAt, endedAt } = meeting;
   const { data: members } = useQuery(membersQuery(meeting.workspaceId));
-  const hasEnded = endedAt !== undefined;
+  const hasEnded = meeting.status === 'ended';
   const isCreator = meeting.creatorId === userId;
   const hadEnded = useRef(hasEnded);
 
