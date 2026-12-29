@@ -109,7 +109,8 @@ one differs from an ADR, the ADR holds.
   component is looked for in shadcn/ui first and added with
   `pnpm dlx shadcn@4.24.1 add <name>`
   ([0012](docs/adr/0012-components-come-from-shadcn-ui-on-tailwind-and-live-in-our-repository.md)).
-  What a value means is never shown by colour alone.
+  What a value means is never shown by colour alone. Radius, spacing, hierarchy and the states
+  of a control are in the `design-screen` skill, read before markup is written or changed.
 - The words follow the design system: sentence case, a button says what it does, an error
   says what happened and what to do.
 - A comment only for a reason the code cannot show; none that restate a name or a body.

@@ -44,6 +44,7 @@ An approved ticket is a plan already: go on with step 2.
 
 - A branch from a fresh `origin/main`, named as `CLAUDE.md` says.
 - Case by case with the `tdd` skill.
+- Before a screen's markup is written, read the `design-screen` skill.
 - Before a route, a search parameter, a loader or a guard is written, read the router's own
   skill for it (`CLAUDE.md`, "Commands").
 - Run the test file at hand and `make typecheck` often, `make verify-fast` before a commit.
