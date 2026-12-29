@@ -18,10 +18,12 @@ node .claude/skills/check-screen/screenshots.ts /workspaces/<id>/tasks /sign-in
 ```
 
 It takes each address at 375, 768 and 1440 px in both themes, whole pages and whole panels, a
-phone's with a finger for a pointer, and exits with 1 when a page or a panel scrolls sideways. It signs in as Marta of
-`e2e/user.ts`; `--as nobody` is for the pages before sign-in, `--widths 320,767` for other
-widths. In a cloud session add `--chromium /opt/pw-browsers/chromium`. What needs a press first,
-an open menu or a refused form, is taken with a script of your own outside the repository.
+phone's with a finger for a pointer, and exits with 1 when a page or a panel scrolls sideways,
+or when an address leads to sign-in instead. It needs Node 22.18 or later, which runs TypeScript
+as it is; `.node-version` names a newer one. It signs in as Marta of `e2e/user.ts`;
+`--as nobody` is for the pages before sign-in, `--widths 320,767` for other widths. In a cloud
+session add `--chromium /opt/pw-browsers/chromium`. What needs a press first, an open menu or a refused
+form, is taken with a script of your own outside the repository.
 
 Look at every file it names. A screenshot not opened is not a check. When no browser starts, the
 report says that the screen was not looked at.

@@ -15,7 +15,8 @@ node .claude/skills/check-screen/screenshots.ts [options] <path> [<path> …]
   --out <folder>     a folder in the system's temporary one by default
   --chromium <path>  a browser other than the one Playwright installed
 
-Exits with 1 when a page, or a part of it such as a panel, scrolls sideways.`;
+Exits with 1 when a page, or a part of it such as a panel, scrolls sideways, and when an address
+leads to sign-in instead.`;
 
 // Every page is opened at once, and the monolith in its development mode answers slowly.
 const PATIENCE = { timeout: 30_000 };
@@ -39,7 +40,11 @@ const users = new Map([
 ]);
 const widths = options.widths.split(',').map(Number);
 
-if (paths.length === 0 || !users.has(options.as) || !widths.every((width) => width > 0)) {
+if (
+  paths.length === 0 ||
+  !users.has(options.as) ||
+  !widths.every((width) => Number.isSafeInteger(width) && width > 0)
+) {
   console.error(USAGE);
   process.exit(2);
 }
@@ -51,14 +56,24 @@ const browser = await chromium.launch(
 try {
   const user = users.get(options.as);
   const session = user === undefined ? undefined : await signIn(browser, user);
-  const shots = paths.flatMap((path) =>
+  const shots = paths.flatMap((path, index) =>
     widths.flatMap((width) =>
-      (['light', 'dark'] as const).map((theme) => ({ path, width, theme, session })),
+      (['light', 'dark'] as const).map((theme) => ({
+        path,
+        name: `${index + 1}-${nameOf(path)}`,
+        width,
+        theme,
+        session,
+      })),
     ),
   );
   const taken = await Promise.all(shots.map((shot) => take(browser, shot)));
-  for (const { file, openedAt, sideways } of taken) {
+  for (const { path, file, openedAt, sideways } of taken) {
     console.log(`${file}  ${openedAt}`);
+    if (openedAt === '/sign-in' && new URL(path, options.app).pathname !== '/sign-in') {
+      console.log(`  SIGN-IN INSTEAD OF ${path}`);
+      process.exitCode = 1;
+    }
     if (sideways.length > 0) {
       console.log(`  SCROLLS SIDEWAYS: ${sideways.join(', ')}`);
       process.exitCode = 1;
@@ -81,14 +96,21 @@ async function signIn(opened: Browser, user: typeof marta) {
   return context.storageState();
 }
 
+/** Two addresses may read the same without their signs, so a shot's number goes before it. */
+function nameOf(path: string) {
+  const words = path.split(/[^\w-]+/).filter((part) => part !== '');
+  return words.join('-') || 'first-page';
+}
+
 type Shot = {
   path: string;
+  name: string;
   width: number;
   theme: 'light' | 'dark';
   session: Session | undefined;
 };
 
-async function take(opened: Browser, { path, width, theme, session }: Shot) {
+async function take(opened: Browser, { path, name, width, theme, session }: Shot) {
   const isPhone = width < 768;
   const height = isPhone ? 812 : 900;
   const context = await opened.newContext({
@@ -105,14 +127,13 @@ async function take(opened: Browser, { path, width, theme, session }: Shot) {
   const page = await context.newPage();
   await page.goto(path);
   await expect(page.getByRole('heading').first()).toBeVisible(PATIENCE);
-  await expect(page.getByText(/^Loading.*…$/)).toHaveCount(0, PATIENCE);
+  // A task may be called "Loading…" too, but it is never shown in an output.
+  const loading = page
+    .locator('output', { hasText: /^Loading…$/ })
+    .or(page.getByText('Loading history…', { exact: true }));
+  await expect(loading).toHaveCount(0, PATIENCE);
   await page.evaluate(() => document.fonts.ready);
 
-  const name =
-    path
-      .split(/[^\w-]+/)
-      .filter((part) => part !== '')
-      .join('-') || 'first-page';
   const file = join(options.out, `${name}-${width}-${theme}.png`);
   const { sideways, hiddenBelow } = await page.evaluate(measureScrolling, width);
   // A panel scrolls inside itself, so a whole page would still cut it at the window's height.
@@ -120,17 +141,21 @@ async function take(opened: Browser, { path, width, theme, session }: Shot) {
   await page.screenshot({ path: file, fullPage: true });
   const openedAt = new URL(page.url()).pathname;
   await context.close();
-  return { file, openedAt, sideways };
+  return { path, file, openedAt, sideways };
 }
 
 /** Runs in the page. */
 function measureScrolling(width: number) {
-  const inside = [...document.body.querySelectorAll('*')].filter((element) =>
+  const elements = [...document.body.querySelectorAll('*')];
+  const across = elements.filter((element) =>
+    ['auto', 'scroll'].includes(getComputedStyle(element).overflowX),
+  );
+  const down = elements.filter((element) =>
     ['auto', 'scroll'].includes(getComputedStyle(element).overflowY),
   );
 
   const page = document.documentElement;
-  const sideways = inside
+  const sideways = across
     .filter((element) => element.scrollWidth > element.clientWidth)
     .map((element) => {
       const name = element.getAttribute('aria-label') ?? element.tagName.toLowerCase();
@@ -141,7 +166,7 @@ function measureScrolling(width: number) {
   }
   const hiddenBelow = Math.max(
     0,
-    ...inside.map((element) => element.scrollHeight - element.clientHeight),
+    ...down.map((element) => element.scrollHeight - element.clientHeight),
   );
   return { sideways, hiddenBelow };
 }
