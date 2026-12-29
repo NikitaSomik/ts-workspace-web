@@ -3,6 +3,7 @@
         test browser e2e verify-fast verify
 
 MONOLITH_REF ?= main
+MEET_REF ?= main
 
 ## —— Run —————————————————————————————————————————
 install:        ## Install the locked dependencies, the type generator's too
@@ -16,8 +17,8 @@ build:          ## Build the static files into dist/
 	pnpm exec vite build
 
 ## —— Contracts ———————————————————————————————————
-contracts:      ## Copy the monolith's OpenAPI file and generate the types (MONOLITH_REF=main)
-	bin/copy-contracts $(MONOLITH_REF)
+contracts:      ## Copy the services' OpenAPI files and generate the types (MONOLITH_REF=main MEET_REF=main)
+	bin/copy-contracts $(MONOLITH_REF) $(MEET_REF)
 	$(MAKE) --no-print-directory types
 
 types:          ## Generate the types from contracts/
@@ -54,13 +55,13 @@ test:           ## Run the unit and screen tests
 browser:        ## Install the browser of the end-to-end tests
 	pnpm exec playwright install --with-deps --only-shell chromium
 
-e2e:            ## Walk the main path in a browser; the monolith must be running
+e2e:            ## Walk the main path in a browser; the monolith and Meet must be running
 	pnpm exec playwright test
 
-verify-fast:    ## Everything of `make verify` that needs neither the network nor the monolith
+verify-fast:    ## Everything of `make verify` that needs neither the network nor the services
 verify-fast: suppressions check-types check-fmt typecheck lint test
 
-verify:         ## Everything CI runs; the monolith must be running
+verify:         ## Everything CI runs; the monolith and Meet must be running
 verify: verify-fast audit build e2e
 
 ## —— Help ————————————————————————————————————————
