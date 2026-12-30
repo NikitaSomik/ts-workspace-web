@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '#components/ui/button';
+import { closeQuestionAtOnce } from '../ui/focus';
 import { focusPageTitle } from '../ui/page-title';
 import { Question } from '../ui/question';
 import { UNAVAILABLE } from '../ui/words';
@@ -49,7 +50,9 @@ export function RemoveMemberButton({ workspaceId, member, onNews }: RemoveMember
           }
           break;
         case 'not-allowed':
-          setIsAsking(false);
+          closeQuestionAtOnce(() => {
+            setIsAsking(false);
+          });
           await explainRefusal(outcome);
           break;
       }
