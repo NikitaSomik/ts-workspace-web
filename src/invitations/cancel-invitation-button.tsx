@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '#components/ui/button';
+import { closeQuestionAtOnce } from '../ui/focus';
 import { Question } from '../ui/question';
 import { UNAVAILABLE } from '../ui/words';
 import { isStillMemberOf } from '../workspaces/workspaces';
@@ -38,12 +39,16 @@ export function CancelInvitationButton({
         case 'not-found':
           // When it is the user who is gone, the page says so once the list of workspaces does.
           if (await isStillMemberOf(queryClient, workspaceId)) {
-            setIsAsking(false);
+            closeQuestionAtOnce(() => {
+              setIsAsking(false);
+            });
             await onGone();
           }
           break;
         case 'not-allowed':
-          setIsAsking(false);
+          closeQuestionAtOnce(() => {
+            setIsAsking(false);
+          });
           await onNoLongerManaging();
           break;
       }

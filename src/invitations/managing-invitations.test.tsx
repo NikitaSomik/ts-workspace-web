@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
+import { pressAndAnswerBeforeDrawn } from '../test/answer-before-drawn';
 import { playMonolith } from '../test/monolith';
 import { open } from '../test/open';
 import { invitationOf } from '../test/played-invitations';
@@ -305,6 +306,21 @@ test.each(['Send again to anna@example.com', 'Cancel the invitation to anna@exam
     });
   },
 );
+
+test('the focus is not lost when an invitation is gone before the page is drawn again', async () => {
+  const { user, session, queryClient } = await openInvitations();
+  await user.click(await press('anna@example.com', 'Cancel the invitation to anna@example.com'));
+  const yes = within(await question()).getByRole('button', { name: 'Cancel invitation' });
+  session.invitations = [toHarbor({ email: 'anna@example.com', status: 'accepted' })];
+
+  await pressAndAnswerBeforeDrawn(queryClient, yes);
+
+  expect(await screen.findByText('Nobody is invited right now.')).toBeVisible();
+  await noQuestion();
+  await waitFor(() => {
+    expect(heading()).toHaveFocus();
+  });
+});
 
 test('someone taken out of the workspace meanwhile finds it out of reach', async () => {
   const { user, session } = await openInvitations();

@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
+import { pressAndAnswerBeforeDrawn } from '../test/answer-before-drawn';
 import { playMonolith } from '../test/monolith';
 import { homePage, open } from '../test/open';
 import { harborStudio, memberOf, personal, taskOf } from '../test/played-workspaces';
@@ -370,6 +371,41 @@ test('a role of someone removed meanwhile is refused with the reason', async () 
     expect(title()).toHaveFocus();
   });
 });
+
+test.each([
+  {
+    refusal: 'no longer an owner',
+    prepare: (session: Session) => {
+      session.makeMember();
+    },
+    words: 'You can no longer manage the members of this workspace.',
+  },
+  {
+    refusal: 'removed meanwhile',
+    prepare: (session: Session) => {
+      session.takeOut('8');
+    },
+    words: 'They’re no longer in this workspace.',
+  },
+])(
+  'the focus is not lost when a role is refused before the page is drawn again ($refusal)',
+  async ({ prepare, words }) => {
+    const { user, session, queryClient } = await openMembers();
+    await user.selectOptions(await roleOfJonas(), 'Owner');
+    const yes = within(await question('Make Jonas Weiß an owner?')).getByRole('button', {
+      name: 'Make owner',
+    });
+    prepare(session);
+
+    await pressAndAnswerBeforeDrawn(queryClient, yes);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(words);
+    await noQuestion();
+    await waitFor(() => {
+      expect(title()).toHaveFocus();
+    });
+  },
+);
 
 test('someone no longer an owner is told so, and the ways to change others go', async () => {
   const { user, session } = await openMembers();

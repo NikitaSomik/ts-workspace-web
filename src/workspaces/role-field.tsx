@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { closeQuestionAtOnce } from '../ui/focus';
 import { Message } from '../ui/message';
 import { Question } from '../ui/question';
 import { Select } from '../ui/select';
@@ -47,8 +48,8 @@ export function RoleField({ workspaceId, member, onNews }: RoleFieldProps) {
   const change = useMutation({
     mutationFn: (role: Role) => changeRole({ workspaceId, userId: member.userId }, role),
     onSuccess: async (outcome, role) => {
-      setIsAsking(false);
       if (outcome === 'changed') {
+        setIsAsking(false);
         const { queryKey } = membersQuery(workspaceId);
         queryClient.setQueryData(
           queryKey,
@@ -56,6 +57,9 @@ export function RoleField({ workspaceId, member, onNews }: RoleFieldProps) {
         );
         void queryClient.invalidateQueries({ queryKey });
       } else {
+        closeQuestionAtOnce(() => {
+          setIsAsking(false);
+        });
         await explainRefusal(outcome);
       }
     },

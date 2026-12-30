@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 
 /**
  * Moves the focus to what an answer has brought, unless the user has gone on to something else
@@ -15,6 +16,14 @@ export function moveFocus({ to, from }: { to: HTMLElement; from: Element | null 
   ) {
     to.focus({ preventScroll: true });
   }
+}
+
+/**
+ * Closes a question before its refusal is explained. Otherwise the explanation may come before the
+ * page is drawn again, and `moveFocus` leaves the focus in a question that still looks open.
+ */
+export function closeQuestionAtOnce(close: () => void) {
+  flushSync(close);
 }
 
 /** The control of a form that the user has just opened: it takes the focus. */
