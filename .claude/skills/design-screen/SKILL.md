@@ -88,7 +88,7 @@ A control, each looked at in both themes:
 | State | How |
 | --- | --- |
 | Hover | A change of fill (`hover:bg-muted`, a row `hover:bg-muted/50`); the words keep their contrast. Nothing appears only on hover |
-| Focus | The one outline of `global.css`, 2 px of `ring`. `outline-none` only on a heading or a region the script focuses, or where the row draws the outline for its link. A menu's row is marked by its fill, `focus:bg-accent`. `Checkbox` still has shadcn/ui's own ring: not a model |
+| Focus | The one outline of `global.css`, 2 px of `ring`. `outline-none` only on a heading or a region the script focuses, or where the row draws the outline for its link. A menu's row is marked by its fill, `focus:bg-accent`. |
 | Current: the page in the navigation, the open task | `bg-accent` and `font-semibold`, with `aria-current` |
 | Expanded: a button whose menu is open | The fill its variant has for `aria-expanded`; the weight stays |
 | Disabled | The `disabled` of `Button`: half as strong, keeps the focus. Why it is disabled is said, or the control is not shown |
