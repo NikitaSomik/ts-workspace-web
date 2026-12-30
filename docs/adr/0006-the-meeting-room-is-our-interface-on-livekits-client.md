@@ -47,3 +47,5 @@ ready-made components.
 - That the time is up is worked out from the meeting's start, end and limit: LiveKit says only
   that the room was closed.
 - Showing a screen, a chat and guests are not here.
+  *Extended on 2026-12-30, in [#21](https://github.com/NikitaSomik/ts-workspace-web/pull/21):* a screen is shown now, as
+  [0020](0020-one-screen-is-shown-at-a-time-and-without-sound.md) says.

@@ -24,6 +24,20 @@ export type Participant = {
   isMuted: boolean;
   /** Missing while the camera is off. */
   picture: ReactNode | undefined;
+  /** Missing while they show none; the user's own is told by `ownScreen`. */
+  screen: ReactNode | undefined;
+};
+
+/**
+ * Why the user's screen is not shown. `not-given` is for a choice given up and for a computer that
+ * forbids it alike: browsers tell both by the same error.
+ */
+export type ScreenProblem = 'not-given' | 'failed';
+
+export type OwnScreen = {
+  isOn: boolean;
+  isChanging: boolean;
+  problem: ScreenProblem | undefined;
 };
 
 export type OwnDevice = {
@@ -38,6 +52,9 @@ export type Call = {
   participants: Participant[];
   devices: Record<DeviceKind, OwnDevice>;
   turn: (kind: DeviceKind, to: 'on' | 'off') => void;
+  /** Missing where the browser cannot show a screen. */
+  ownScreen: OwnScreen | undefined;
+  turnScreen: (to: 'on' | 'off') => void;
   /** The browser plays no sound until the user presses something. */
   isSoundBlocked: boolean;
   allowSound: () => void;

@@ -17,6 +17,7 @@ export const participantOf = (
   isSpeaking: false,
   isMuted: false,
   picture: undefined,
+  screen: undefined,
   ...facts,
 });
 
@@ -25,6 +26,7 @@ export class PlayedLine {
   /** What the page connected with, the latest last. */
   readonly entries: Entry[] = [];
   readonly turns: Parameters<Call['turn']>[] = [];
+  readonly screenTurns: ('on' | 'off')[] = [];
   isConnected = false;
   isSoundAllowed = false;
   #redraw: ((call: Call) => void) | undefined;
@@ -38,6 +40,10 @@ export class PlayedLine {
     },
     turn: (...turn) => {
       this.turns.push(turn);
+    },
+    ownScreen: { isOn: false, isChanging: false, problem: undefined },
+    turnScreen: (to) => {
+      this.screenTurns.push(to);
     },
     isSoundBlocked: false,
     allowSound: () => {
