@@ -7,6 +7,9 @@ type TaskResource = components['schemas']['TaskResource'];
 /** A move from one status to another, as the monolith names it in the task's links. */
 export type Transition = Exclude<keyof TaskResource['links'], 'self'>;
 
+/** What was said in a meeting and led to a task: the words themselves are in the transcript. */
+export type TaskOrigin = { meetingId: string; userId: string; saidAt: Date };
+
 export type Task = {
   id: string;
   workspaceId: string;
@@ -18,6 +21,8 @@ export type Task = {
   /** A day, as `2026-12-31`. */
   dueDate: string | undefined;
   assigneeId: string | undefined;
+  /** Missing for a task written by hand. */
+  origin: TaskOrigin | undefined;
   /** What the monolith allows in this status; nothing once the task is finished. */
   transitions: Transition[];
 };
@@ -51,6 +56,18 @@ export function taskFrom({ id, attributes, relationships, links }: TaskResource)
     reason: attributes.block_reason ?? attributes.cancellation_reason ?? undefined,
     dueDate: attributes.due_date ?? undefined,
     assigneeId: relationships.assignee.data?.id,
+    origin: originFrom(attributes.origin),
     transitions: TRANSITIONS.filter((transition) => links[transition] !== undefined),
+  };
+}
+
+function originFrom(origin: TaskResource['attributes']['origin']): TaskOrigin | undefined {
+  if (origin === null) {
+    return undefined;
+  }
+  return {
+    meetingId: origin.meeting_id,
+    userId: String(origin.user_id),
+    saidAt: new Date(origin.said_at),
   };
 }

@@ -12,7 +12,7 @@ import { membersQuery } from '../workspaces/members';
 import { whoInWords } from '../workspaces/who';
 import { EndMeetingButton } from './end-meeting-button';
 import { JoinMeeting } from './join-meeting';
-import type { Meeting } from './meeting';
+import { mayHaveTranscript, type Meeting } from './meeting';
 import { meetingQuery, showEnded } from './meeting-list';
 import { MeetingTranscript } from './meeting-transcript';
 import { CallScreen } from './room/call-screen';
@@ -32,9 +32,11 @@ type MeetingPageProps = {
   meetingId: string;
   /** Who is signed in. */
   userId: string;
+  /** The title of a task deleted a moment ago from the panel. */
+  deletedTitle: string | undefined;
 };
 
-export function MeetingPage({ workspaceId, meetingId, userId }: MeetingPageProps) {
+export function MeetingPage({ workspaceId, meetingId, userId, deletedTitle }: MeetingPageProps) {
   const meeting = useQuery(meetingQuery(meetingId));
 
   if (meeting.isPending) {
@@ -68,7 +70,7 @@ export function MeetingPage({ workspaceId, meetingId, userId }: MeetingPageProps
       </Layout>
     );
   }
-  return <OpenedMeeting meeting={meeting.data} userId={userId} />;
+  return <OpenedMeeting meeting={meeting.data} userId={userId} deletedTitle={deletedTitle} />;
 }
 
 type LayoutProps = { workspaceId: string; children: ReactNode };
@@ -94,10 +96,14 @@ const FIRST_CHOICES: DeviceChoices = {
   camera: { isOn: false, deviceId: undefined },
 };
 
-type OpenedMeetingProps = { meeting: Meeting; userId: string };
+type OpenedMeetingProps = {
+  meeting: Meeting;
+  userId: string;
+  deletedTitle: string | undefined;
+};
 
 /** The call opens at the meeting's own address, in place of its page. */
-function OpenedMeeting({ meeting, userId }: OpenedMeetingProps) {
+function OpenedMeeting({ meeting, userId, deletedTitle }: OpenedMeetingProps) {
   const queryClient = useQueryClient();
   const [choices, setChoices] = useState(FIRST_CHOICES);
   const [access, setAccess] = useState<Access>();
@@ -158,15 +164,14 @@ function OpenedMeeting({ meeting, userId }: OpenedMeetingProps) {
           {meeting.creatorId === userId && <EndMeetingButton meeting={meeting} />}
         </JoinMeeting>
       )}
-      {mayHaveTranscript(meeting) && <MeetingTranscript meeting={meeting} userId={userId} />}
+      {mayHaveTranscript(meeting) && (
+        <MeetingTranscript meeting={meeting} userId={userId} deletedTitle={deletedTitle} />
+      )}
     </Layout>
   );
 }
 
-const mayHaveTranscript = ({ status, recording }: Meeting) =>
-  status === 'ended' && recording !== undefined && recording.state !== 'empty';
-
-type FactsProps = OpenedMeetingProps & { children: ReactNode };
+type FactsProps = Omit<OpenedMeetingProps, 'deletedTitle'> & { children: ReactNode };
 
 function Facts({ meeting, userId, children }: FactsProps) {
   const { startedAt, endedAt, limits } = meeting;

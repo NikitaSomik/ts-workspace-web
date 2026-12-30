@@ -1,13 +1,14 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { transcript } from '../api/client';
 import { documentOf } from '../api/document-of';
 import type { components } from '../api/generated/transcript';
+import type { TaskOrigin } from '../tasks/task';
 import type { MeetingLanguage } from './meeting';
 
 type Phrase = { userId: string; startedAt: Date; endedAt: Date; text: string };
 
 /** What one person said until someone else spoke or it was silent for long. */
-export type Turn = { userId: string; startedAt: Date; text: string };
+export type Turn = Phrase;
 
 export type Transcript =
   | { state: 'being-written' | 'failed' }
@@ -71,8 +72,9 @@ function turnsOf(phrases: Phrase[]): Turn[] {
     const turn = turns.at(-1);
     if (turn !== undefined && before !== undefined && goesOn(before, phrase)) {
       turn.text += ` ${phrase.text}`;
+      turn.endedAt = phrase.endedAt;
     } else {
-      turns.push({ userId: phrase.userId, startedAt: phrase.startedAt, text: phrase.text });
+      turns.push({ ...phrase });
     }
     before = phrase;
   }
@@ -82,6 +84,24 @@ function turnsOf(phrases: Phrase[]): Turn[] {
 const goesOn = (before: Phrase, next: Phrase) =>
   before.userId === next.userId &&
   next.startedAt.getTime() - before.endedAt.getTime() <= LONGEST_PAUSE;
+
+/** Who was speaking, and when: an origin without its meeting. */
+export type Moment = Omit<TaskOrigin, 'meetingId'>;
+
+/** The turn that was going on. Where one ends as the next begins, it is the next. */
+export const turnOf = (turns: Turn[], { userId, saidAt }: Moment): Turn | undefined =>
+  turns.findLast(
+    (turn) => turn.userId === userId && turn.startedAt <= saidAt && saidAt <= turn.endedAt,
+  );
+
+/** The id of the turn on the page. */
+export const turnId = ({ userId, startedAt }: Turn) => `said-${userId}-${startedAt.getTime()}`;
+
+/** The turn that was going on, once the transcript has been read; reads nothing itself. */
+export function useTurnOf(meetingId: string, moment: Moment | undefined): Turn | undefined {
+  const { data } = useQuery({ ...transcriptQuery(meetingId), enabled: false });
+  return moment !== undefined && data?.state === 'written' ? turnOf(data.turns, moment) : undefined;
+}
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

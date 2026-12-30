@@ -23,6 +23,9 @@
   --sidebar: light-dark(oklch(98.5% 0 0deg), oklch(18% 0 0deg));
   --black: oklch(0% 0 0deg);
 
+  --mark: #ffe14d;
+  --mark-foreground: oklch(14.5% 0 0deg);
+
   --status-todo: light-dark(#6b7280, #a3abb7);
   --status-in-progress: light-dark(#1d58c9, #8db4ff);
   --status-blocked: light-dark(#b3341f, #ff9382);

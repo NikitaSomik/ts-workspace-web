@@ -71,6 +71,11 @@ What one person said in a meeting until someone else spoke or it was silent for 
 is shown as turns; Transcript itself answers with phrases.
 _Avoid_: message, segment, line
 
+**Origin**:
+The words in a meeting that a task was created from: which meeting, who spoke and when. The words
+themselves are read from the transcript.
+_Avoid_: source
+
 **Line**:
 What carries the call between the user and LiveKit. It is connected while the call is on screen;
 when it is cut, the reason is told in the call's words.

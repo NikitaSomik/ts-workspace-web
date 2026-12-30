@@ -35,6 +35,21 @@ export function whyNotReason(reason: string): string | undefined {
     : `Use from ${SHORTEST_TEXT} to ${LONGEST_REASON} characters.`;
 }
 
+/** As much of the words as a title holds, up to the end of a word. */
+export function titleFrom(words: string): string {
+  const text = words.trim().replaceAll(/\s+/gu, ' ');
+  const characters = Array.from(text);
+  if (characters.length <= LONGEST_TITLE) {
+    return text;
+  }
+  const longest = characters.slice(0, LONGEST_TITLE).join('');
+  if (characters[LONGEST_TITLE] === ' ') {
+    return longest;
+  }
+  const end = longest.lastIndexOf(' ');
+  return end === -1 ? longest : longest.slice(0, end);
+}
+
 const isBetween = (text: string, shortest: number, longest: number) =>
   lengthOf(text) >= shortest && lengthOf(text) <= longest;
 

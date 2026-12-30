@@ -1,3 +1,4 @@
+import type { LinkOptions } from '@tanstack/react-router';
 import { Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '#components/ui/button';
@@ -8,15 +9,18 @@ import { useTaskDeletion } from './task-deletion';
 
 type DeleteTaskButtonProps = {
   task: Task;
+  /** The page beside the task, which is left when it is deleted. */
+  page: LinkOptions;
   disabled: boolean;
   /** The user may no longer delete tasks: the panel explains it, as the button goes. */
   onRefused: () => void;
 };
 
 /** Asks before the task is deleted. The question stays until the answer. */
-export function DeleteTaskButton({ task, disabled, onRefused }: DeleteTaskButtonProps) {
+export function DeleteTaskButton({ task, page, disabled, onRefused }: DeleteTaskButtonProps) {
   const [isAsking, setIsAsking] = useState(false);
   const deletion = useTaskDeletion(task, {
+    page,
     onRefused: () => {
       setIsAsking(false);
       onRefused();

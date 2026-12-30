@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
 import { monolith } from '../api/client';
+import type { operations } from '../api/generated/monolith';
 import { documentOf } from '../api/document-of';
 import { itemsOf } from '../api/pages';
 import { askForWorkspacesAgain } from '../workspaces/workspaces';
@@ -7,6 +8,8 @@ import type { TaskFilter } from './filter';
 import { taskFrom, type Task, type TaskStatus } from './task';
 
 const PAGE_SIZE = 20;
+/** As many tasks as the monolith gives at once. */
+const LARGEST_PAGE = 100;
 
 type TaskPage = { tasks: Task[]; total: number; number: number; last: number };
 
@@ -17,7 +20,7 @@ export const taskGroupQuery = (key: TaskGroupKey) =>
   infiniteQueryOptions({
     queryKey: [...tasksKey(key), 'pages'],
     queryFn: ({ pageParam, ...context }) =>
-      fetchPage(key, { number: pageParam, size: PAGE_SIZE }, context),
+      fetchPage(key.workspaceId, groupPage(key, { number: pageParam, size: PAGE_SIZE }), context),
     initialPageParam: 1,
     select: ({ pages }) => contentOf(pages),
     getNextPageParam: ({ number, last }: TaskPage) => (number < last ? number + 1 : undefined),
@@ -33,7 +36,34 @@ function contentOf(pages: TaskPage[]): TaskGroupContent {
 export const taskCountQuery = (key: TaskGroupKey) =>
   queryOptions({
     queryKey: [...tasksKey(key), 'count'],
-    queryFn: async (context) => (await fetchPage(key, { number: 1, size: 1 }, context)).total,
+    queryFn: async (context) => {
+      const page = groupPage(key, { number: 1, size: 1 });
+      return (await fetchPage(key.workspaceId, page, context)).total;
+    },
+  });
+
+/** All the tasks created from words in the meeting, whatever has become of them, oldest first. */
+export const meetingTasksQuery = (workspaceId: string, meetingId: string) =>
+  queryOptions({
+    queryKey: [...workspaceTasksKey(workspaceId), { meeting: meetingId }],
+    queryFn: async (context) => {
+      const pageOf = (number: number) =>
+        fetchPage(
+          workspaceId,
+          {
+            page: { number, size: LARGEST_PAGE },
+            filter: { meeting: meetingId },
+            sort: 'created_at',
+            direction: 'asc',
+          },
+          context,
+        );
+      const first = await pageOf(1);
+      const others = await Promise.all(
+        Array.from({ length: first.last - 1 }, (_, index) => pageOf(index + 2)),
+      );
+      return itemsOf([first, ...others].map(({ tasks }) => tasks));
+    },
   });
 
 /** What every list and count of the workspace's tasks is kept under. */
@@ -44,24 +74,32 @@ function tasksKey({ workspaceId, filter: { search, assignee }, status }: TaskGro
   return [...workspaceTasksKey(workspaceId), { search, assignee, status }] as const;
 }
 
-async function fetchPage(
-  { workspaceId, filter: { search, assignee }, status }: TaskGroupKey,
+type TaskListQuery = NonNullable<
+  operations['get_api_workspace_task_get_all']['parameters']['query']
+>;
+
+function groupPage(
+  { filter: { search, assignee }, status }: TaskGroupKey,
   page: { number: number; size: number },
+): TaskListQuery {
+  return {
+    page,
+    filter: {
+      status,
+      ...(search !== undefined && { search }),
+      ...(assignee !== undefined && { assignee: String(assignee) }),
+    },
+    ...orderOf(status),
+  };
+}
+
+async function fetchPage(
+  workspaceId: string,
+  query: TaskListQuery,
   { client, signal }: { client: QueryClient; signal: AbortSignal },
 ): Promise<TaskPage> {
   const answer = await monolith.GET('/api/v1/workspaces/{id}/tasks', {
-    params: {
-      path: { id: workspaceId },
-      query: {
-        page,
-        filter: {
-          status,
-          ...(search !== undefined && { search }),
-          ...(assignee !== undefined && { assignee: String(assignee) }),
-        },
-        ...orderOf(status),
-      },
-    },
+    params: { path: { id: workspaceId }, query },
     signal,
   });
   if (answer.response.status === 404) {

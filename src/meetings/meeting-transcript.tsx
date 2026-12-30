@@ -1,19 +1,33 @@
 import { useQuery, type Query } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { cn } from 'cn';
+import { PlusIcon } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
+import { buttonVariants } from '#components/ui/button';
+import { DeletedNotice } from '../tasks/deleted-notice';
+import { StatusIcon } from '../tasks/status-icon';
+import { STATUS_NAMES, type Task } from '../tasks/task';
+import { rowId } from '../tasks/task-group';
+import { meetingTasksQuery } from '../tasks/task-list';
 import { timeSince } from '../ui/day';
 import { NotAnswering } from '../ui/not-answering';
 import { PersonAvatar } from '../ui/person-avatar';
 import { memberName, membersQuery } from '../workspaces/members';
 import { whoInWords, type Names } from '../workspaces/who';
+import { useMayWorkOnTasks } from '../workspaces/workspaces';
 import type { Meeting } from './meeting';
 import { meetingQuery } from './meeting-list';
 import {
   LONGEST_WAIT,
   pauseAfter,
   transcriptQuery,
+  turnId,
+  turnOf,
   type Transcript,
   type Turn,
 } from './transcript';
+import { newTaskLinkId } from './task-from-words-panel';
+import { searchOf } from './moment-search';
 import { transcriptInWords } from './words';
 
 type MeetingTranscriptProps = {
@@ -21,22 +35,40 @@ type MeetingTranscriptProps = {
   meeting: Meeting;
   /** Who is signed in. */
   userId: string;
+  /** The title of a task deleted a moment ago from the panel. */
+  deletedTitle: string | undefined;
 };
 
 /** What was said in the meeting. While it is being written, it is asked for again and again. */
-export function MeetingTranscript({ meeting, userId }: MeetingTranscriptProps) {
+export function MeetingTranscript({ meeting, userId, deletedTitle }: MeetingTranscriptProps) {
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const { data: members } = useQuery(membersQuery(meeting.workspaceId));
   const { transcript, isLate, hasFailed, retry } = useTranscript(meeting);
   const names = { userId, members };
+  const turns = transcript?.state === 'written' ? transcript.turns : [];
+  const tasks = useQuery({
+    ...meetingTasksQuery(meeting.workspaceId, meeting.id),
+    enabled: turns.length > 0,
+  });
+  const tasksOfTurns = Map.groupBy(
+    tasks.data ?? [],
+    ({ origin }) => origin && turnOf(turns, origin),
+  );
+  const mayWorkOnTasks = useMayWorkOnTasks(meeting.workspaceId);
+  const focusHeading = () => {
+    heading.current?.focus({ preventScroll: true });
+  };
 
   return (
     <section aria-labelledby={headingId} className="flex max-w-2xl flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 ref={heading} id={headingId} tabIndex={-1} className="font-semibold outline-none">
-          Transcript
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 ref={heading} id={headingId} tabIndex={-1} className="font-semibold outline-none">
+            Transcript
+          </h2>
+          {tasks.isLoading && <output className="text-muted-foreground">Loading tasks…</output>}
+        </div>
         <div aria-live="polite" className="text-muted-foreground empty:hidden">
           {!hasFailed && <p>{stateInWords(transcript, isLate)}</p>}
         </div>
@@ -47,18 +79,36 @@ export function MeetingTranscript({ meeting, userId }: MeetingTranscriptProps) {
       {hasFailed && (
         <NotAnswering
           onRetry={() => {
-            heading.current?.focus({ preventScroll: true });
+            focusHeading();
             retry();
           }}
         />
       )}
-      {transcript?.state === 'written' && transcript.turns.length > 0 && (
-        <ol className="flex flex-col gap-5">
-          {transcript.turns.map((turn) => (
+      {tasks.isLoadingError && (
+        <div className="flex flex-col gap-2">
+          <p>The tasks created from these words aren’t shown.</p>
+          <NotAnswering
+            onRetry={() => {
+              focusHeading();
+              void tasks.refetch();
+            }}
+          />
+        </div>
+      )}
+      {deletedTitle !== undefined && (
+        <div className="sticky top-2 z-10">
+          <DeletedNotice title={deletedTitle} />
+        </div>
+      )}
+      {transcript?.state === 'written' && turns.length > 0 && (
+        <ol className="-mx-3 flex flex-col gap-1">
+          {turns.map((turn) => (
             <Said
-              key={`${turn.userId} ${turn.startedAt.getTime()}`}
+              key={turnId(turn)}
               turn={turn}
-              since={meeting.startedAt}
+              meeting={meeting}
+              tasks={tasksOfTurns.get(turn) ?? []}
+              mayCreateTask={mayWorkOnTasks}
               language={transcript.language}
               names={names}
             />
@@ -129,25 +179,80 @@ function LostSound({ userIds, names }: { userIds: string[]; names: Names }) {
 
 type SaidProps = {
   turn: Turn;
-  /** The start of the meeting. */
-  since: Date;
+  meeting: Meeting;
+  /** Those created from these words. */
+  tasks: Task[];
+  mayCreateTask: boolean;
   language: string | undefined;
   names: Names;
 };
 
-function Said({ turn: { userId, startedAt, text }, since, language, names }: SaidProps) {
+function Said({ turn, meeting, tasks, mayCreateTask, language, names }: SaidProps) {
+  const { userId, startedAt, text } = turn;
+  const who = whoInWords(userId, names);
+  const when = timeSince(meeting.startedAt, startedAt);
+
   return (
-    <li className="flex gap-3">
+    <li
+      id={turnId(turn)}
+      tabIndex={-1}
+      className="flex gap-3 rounded-2xl px-3 py-2 outline-none has-aria-[current]:bg-accent"
+    >
       <PersonAvatar name={memberName(userId, names.members)} />
-      <div className="min-w-0">
-        <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-semibold wrap-anywhere">{whoInWords(userId, names)}</span>
-          <span className="text-muted-foreground tabular-nums">{timeSince(since, startedAt)}</span>
-        </p>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-start justify-between gap-2">
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span className="font-semibold wrap-anywhere">{who}</span>
+            <span className="text-muted-foreground tabular-nums">{when}</span>
+          </p>
+          {mayCreateTask && (
+            <Link
+              id={newTaskLinkId(turn)}
+              to="/workspaces/$workspaceId/meetings/$meetingId/tasks/new"
+              params={{ workspaceId: meeting.workspaceId, meetingId: meeting.id }}
+              search={searchOf({ userId, saidAt: startedAt })}
+              resetScroll={false}
+              aria-label={`Create task: ${who}, ${when}`}
+              className={cn(buttonVariants({ variant: 'ghost' }), '-my-1.5 text-muted-foreground')}
+            >
+              <PlusIcon />
+              Create task
+            </Link>
+          )}
+        </div>
         <p lang={language} className="wrap-anywhere">
-          {text}
+          {tasks.length > 0 ? <mark className="bg-mark text-mark-foreground">{text}</mark> : text}
         </p>
+        {tasks.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {tasks.map((task) => (
+              <TaskOfWords key={task.id} task={task} meetingId={meeting.id} />
+            ))}
+          </ul>
+        )}
       </div>
+    </li>
+  );
+}
+
+function TaskOfWords({ task, meetingId }: { task: Task; meetingId: string }) {
+  return (
+    <li className="flex items-start gap-2 pointer-coarse:py-3">
+      <span className="flex h-lh items-center">
+        <StatusIcon status={task.status} />
+      </span>
+      <p className="min-w-0 wrap-anywhere">
+        <Link
+          id={rowId(task.id)}
+          to="/workspaces/$workspaceId/meetings/$meetingId/tasks/$taskId"
+          params={{ workspaceId: task.workspaceId, meetingId, taskId: task.id }}
+          resetScroll={false}
+          className="underline underline-offset-4 aria-[current]:font-semibold pointer-coarse:py-3"
+        >
+          {task.title}
+        </Link>{' '}
+        <span className="text-muted-foreground">{STATUS_NAMES[task.status]}</span>
+      </p>
     </li>
   );
 }

@@ -2,13 +2,13 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { PlusIcon } from 'lucide-react';
 import { Button, buttonVariants } from '#components/ui/button';
-import { Notice } from '../ui/message';
 import { NotAnswering } from '../ui/not-answering';
 import { PageState } from '../ui/page-state';
 import { focusPageTitle, PageTitle } from '../ui/page-title';
 import { membersQuery, type Member } from '../workspaces/members';
 import { useMayWorkOnTasks } from '../workspaces/workspaces';
 import type { TaskFilter, TaskListSearch } from './filter';
+import { DeletedNotice } from './deleted-notice';
 import { NEW_TASK_LINK_ID } from './new-task-panel';
 import type { TaskStatus } from './task';
 import { TaskFilters } from './task-filters';
@@ -53,9 +53,7 @@ export function TasksPage({
       </div>
       {deletedTitle !== undefined && (
         <div className="px-5 pb-4">
-          <Notice>
-            <span className="min-w-0 wrap-anywhere">“{deletedTitle}” is deleted.</span>
-          </Notice>
+          <DeletedNotice title={deletedTitle} />
         </div>
       )}
       <TaskFilters

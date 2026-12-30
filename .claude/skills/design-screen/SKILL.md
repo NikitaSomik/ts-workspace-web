@@ -68,7 +68,8 @@ The gap inside a group is smaller than the gap around it. Text never touches an 
 
 - Only the tokens. `primary` for the main action, the focus, what is checked, the workspace's mark
   and who is speaking; `destructive` for what loses something, a refused field, an overdue date
-  and the sign of a recording; `status-*` for a task's status alone.
+  and the sign of a recording; `status-*` for a task's status alone;
+  `mark` for words in a meeting that led to a task, with the link to it beside them.
 - State is never colour alone: a word stands beside it, with an icon where there is one.
 - Both themes: every surface has its `-foreground`. Quiet text is at least 4.5:1, the edge of a
   field 3:1 (`border-control`). A new pair of colours is measured in both.

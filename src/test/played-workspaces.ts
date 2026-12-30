@@ -113,6 +113,7 @@ type TaskFacts = {
   blockReason?: string;
   cancellationReason?: string;
   workspaceId?: string;
+  origin?: TaskResource['attributes']['origin'];
 };
 
 let lastTask = 0;
@@ -162,6 +163,7 @@ export function taskOf(facts: TaskFacts): TaskResource {
       cancellation_reason: facts.cancellationReason ?? null,
       block_reason: facts.blockReason ?? null,
       due_date: facts.dueDate ?? null,
+      origin: facts.origin ?? null,
       created_at: '2026-12-01T09:00:00+00:00',
       updated_at: '2026-12-01T09:00:00+00:00',
     },
@@ -209,6 +211,8 @@ export class PlayedWorkspaces {
   failingStatus: TaskStatus | undefined;
   /** Lists of tasks and a single task are answered once this is settled. */
   tasksHeldUntil: Promise<void> = Promise.resolve();
+  /** The tasks created from words in a meeting. */
+  meetingTasksAnswer: 'served' | 'unavailable' = 'served';
   readonly taskLists: string[] = [];
   changesAnswer: 'served' | 'unavailable' | 'unreachable' = 'served';
   /** The field that a change of a task is refused for, and the reason. */
@@ -378,6 +382,9 @@ export function workspaceHandlers(
         return answer;
       }
       if (query.get('filter[status]') === played.failingStatus) {
+        return unavailable();
+      }
+      if (query.has('filter[meeting]') && played.meetingTasksAnswer === 'unavailable') {
         return unavailable();
       }
       if (!isMember(params['id'])) {
@@ -783,7 +790,7 @@ function entriesOfChange(before: TaskResource, after: TaskResource, actorId: str
   ];
 }
 
-function withDetails(task: TaskResource, details: Schemas['CreateTaskDTO']): TaskResource {
+function withDetails(task: TaskResource, details: Partial<Schemas['CreateTaskDTO']>): TaskResource {
   return { ...task, attributes: { ...task.attributes, ...details } };
 }
 
@@ -800,6 +807,10 @@ function matches({ attributes, relationships }: TaskResource, query: URLSearchPa
   const words = (query.get('filter[search]') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   const text = `${attributes.title} ${attributes.description ?? ''}`.toLowerCase().split(/\W+/);
   const assigneeId = relationships.assignee.data?.id;
+  const meeting = query.get('filter[meeting]');
+  if (meeting !== null && attributes.origin?.meeting_id !== meeting) {
+    return false;
+  }
   if (status !== null && attributes.status !== status) {
     return false;
   }

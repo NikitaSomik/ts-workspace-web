@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '#components/ui/button';
-import { useAskBeforeLeaving } from '../ui/ask-before-leaving';
+import { useAskBeforeLeaving, type FormAddress } from '../ui/ask-before-leaving';
 import { DateField } from '../ui/date-field';
 import { useFirstControl } from '../ui/focus';
 import { Form } from '../ui/form';
@@ -15,6 +15,10 @@ import { refusalInWords, whyNotDescription, whyNotTitle } from './words';
 type TaskFormProps = {
   place: ChangedPlace;
   filledWith: TaskDetails;
+  /** A suggested title is selected, so that typing replaces it. */
+  titleIs?: 'suggested' | 'own';
+  /** What the address of the form is made of. */
+  address?: FormAddress;
   submitLabel: string;
   send: (details: TaskDetails) => Promise<DetailsOutcome>;
   onSaved: (task: Task) => void;
@@ -27,6 +31,8 @@ type Errors = Partial<Record<keyof TaskDetails, string | undefined>>;
 export function TaskForm({
   place,
   filledWith,
+  titleIs = 'own',
+  address = 'path',
   submitLabel,
   send,
   onSaved,
@@ -38,6 +44,11 @@ export function TaskForm({
   const [dueDate, setDueDate] = useState(initial.dueDate ?? '');
   const [errors, setErrors] = useState<Errors>({});
   const titleField = useFirstControl<HTMLInputElement>();
+  useEffect(() => {
+    if (titleIs === 'suggested') {
+      titleField.current?.select();
+    }
+  }, [titleField, titleIs]);
   const dueField = useRef<HTMLInputElement>(null);
   const saving = useTaskChange(place, send);
 
@@ -46,7 +57,7 @@ export function TaskForm({
     description !== (initial.description ?? '') ||
     dueDate !== (initial.dueDate ?? '');
   const typedOrNot = hasTyped ? 'typed' : 'untouched';
-  const leaving = useAskBeforeLeaving(saving.isPending ? 'sending' : typedOrNot);
+  const leaving = useAskBeforeLeaving(saving.isPending ? 'sending' : typedOrNot, address);
   const outcome = saving.data;
   // The page that follows still has to open, and the form is there until it does.
   const isSaved = outcome?.kind === 'changed';
