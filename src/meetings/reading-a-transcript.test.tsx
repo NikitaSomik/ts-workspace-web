@@ -241,7 +241,7 @@ test('a transcript that does not open is asked for again, and the page stays', a
   session.transcript.answer = 'unavailable';
   const { user } = open(addressOf(meeting));
 
-  expect(await screen.findByText('Loading…')).toBeVisible();
+  expect(await within(await transcript()).findByText('Loading…')).toBeVisible();
   answer.resolve();
   await pass(1);
   expect(await screen.findByRole('alert')).toHaveTextContent('Workspace isn’t answering.');
