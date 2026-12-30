@@ -238,7 +238,7 @@ async function turnOn(room: Room, kind: DeviceKind): Promise<OwnDevice['problem'
       stop(tracks);
       return undefined;
     }
-    await Promise.all(tracks.map((track) => me.publishTrack(track)));
+    await publishOrLetGo(room, tracks);
     return undefined;
   } catch (error) {
     stop(tracks);
@@ -275,7 +275,7 @@ async function showScreen(room: Room): Promise<ScreenProblem | undefined> {
       stop(tracks);
       return undefined;
     }
-    await Promise.all(tracks.map((track) => me.publishTrack(track)));
+    await publishOrLetGo(room, tracks);
     // The client does not hear of a track that ends while it is being published.
     if (tracks.some((track) => track.mediaStreamTrack.readyState === 'ended')) {
       await hideScreen(room);
@@ -299,6 +299,14 @@ async function hideScreen(room: Room) {
     // First of all nobody is to see it any more, whatever becomes of the connection.
     track.stop();
     await me.unpublishTrack(track).catch(() => undefined);
+  }
+}
+
+async function publishOrLetGo(room: Room, tracks: LocalTrack[]) {
+  await Promise.all(tracks.map((track) => room.localParticipant.publishTrack(track)));
+  // The client lets go of what is published when the call ends, but not of what still was on its way.
+  if (room.state === ConnectionState.Disconnected) {
+    stop(tracks);
   }
 }
 

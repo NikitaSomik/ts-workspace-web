@@ -199,6 +199,7 @@ test('a user shows their screen and stops', async () => {
 
   line.show({ ownScreen: { ...ownScreen, isOn: true } });
   expect(screen.getByText('You are showing your screen')).toBeVisible();
+  expect(screen.getByRole('status')).toHaveTextContent('You are showing your screen.');
   expect(await people()).toEqual(['MMYou']);
 
   await user.click(screen.getByRole('button', { name: 'Stop showing' }));

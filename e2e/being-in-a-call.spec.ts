@@ -9,6 +9,8 @@ declare global {
     givenTracks?: MediaStreamTrack[];
     /** Ends the user's choice of a screen, when it is held. */
     chooseScreen?: () => void;
+    /** Whether the next track is to be held on its way to the others, or is. */
+    publishing?: 'to be held' | 'held';
   }
 }
 
@@ -48,6 +50,20 @@ const holdChoice = (page: Page) =>
     navigator.mediaDevices.getDisplayMedia = async (what) => {
       await choice;
       return ask(what);
+    };
+  });
+
+/** What is published gets as far as the server's answer and stays there, once it is to be held. */
+const letPublishingBeHeld = (page: Page) =>
+  page.addInitScript(() => {
+    window.RTCPeerConnection = class extends RTCPeerConnection {
+      override setRemoteDescription(description: RTCSessionDescriptionInit) {
+        if (window.publishing === undefined || description.type !== 'answer') {
+          return super.setRemoteDescription(description);
+        }
+        window.publishing = 'held';
+        return new Promise<void>(() => undefined);
+      }
     };
   });
 
@@ -189,7 +205,7 @@ test('one shows a screen, the other sees it, and it is let go in every way it en
 
   await page.getByRole('button', { name: 'Show screen' }).click();
 
-  await expect(page.getByText('You are showing your screen')).toBeVisible();
+  await expect(page.getByText('You are showing your screen', { exact: true })).toBeVisible();
   await isSeen(screenOf(guest, marta.name));
   await expect(guest.getByRole('button', { name: 'Show screen' })).toHaveAttribute(
     'aria-disabled',
@@ -213,7 +229,7 @@ test('one shows a screen, the other sees it, and it is let go in every way it en
     }
   });
   await expect(screenOf(guest, marta.name)).toBeHidden();
-  await expect(page.getByText('You are showing your screen')).toBeHidden();
+  await expect(page.getByText('You are showing your screen', { exact: true })).toBeHidden();
 
   await page.getByRole('button', { name: 'Show screen' }).click();
   await isSeen(screenOf(guest, marta.name));
@@ -245,7 +261,7 @@ test('a screen chosen too late is not shown', async ({ page, browser }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.getByRole('button', { name: 'Join meeting' }).click();
   await page.getByRole('button', { name: 'Show screen' }).click();
-  await expect(page.getByText('You are showing your screen')).toBeVisible();
+  await expect(page.getByText('You are showing your screen', { exact: true })).toBeVisible();
   const guest = await (await browser.newContext()).newPage();
   await watchDevices(guest);
   await signInToApi(guest.request, olena);
@@ -291,9 +307,43 @@ test('a screen chosen too late is not shown', async ({ page, browser }) => {
     'aria-disabled',
     'true',
   );
-  await expect(page.getByText('You are showing your screen')).toBeHidden();
+  await expect(page.getByText('You are showing your screen', { exact: true })).toBeHidden();
   await endForEveryone(page);
 });
+
+for (const { device, button } of [
+  { device: 'screen', button: 'Show screen' },
+  { device: 'camera', button: 'Turn camera on' },
+]) {
+  test(`a ${device} is let go when the meeting ends while it is being published`, async ({
+    page,
+    browser,
+  }) => {
+    test.slow();
+    await startMeeting(page, `Review ${randomUUID()}`);
+    await page.getByRole('button', { name: 'Join meeting' }).click();
+    const guest = await (await browser.newContext()).newPage();
+    await watchDevices(guest);
+    await letPublishingBeHeld(guest);
+    await signInToApi(guest.request, olena);
+    await guest.goto(page.url());
+    await guest.getByRole('button', { name: 'Mute' }).click();
+    await guest.getByRole('button', { name: 'Join meeting' }).click();
+    await expect(tile(page, olena.name)).toBeVisible();
+
+    await guest.evaluate(() => {
+      window.publishing = 'to be held';
+    });
+    const tracksBefore = await countTracks(guest);
+    await guest.getByRole('button', { name: button }).click();
+    await expect.poll(() => guest.evaluate(() => window.publishing)).toBe('held');
+    expect(await countTracks(guest)).toBe(tracksBefore + 1);
+    await endForEveryone(page);
+
+    await expect(guest.getByRole('button', { name: button })).toBeHidden();
+    await everyDeviceIsLetGo(guest);
+  });
+}
 
 test('a second tab takes the call over, and going to another page hangs up', async ({
   page,

@@ -59,6 +59,7 @@ export function CallScreen({ meeting, userId, call, onLeave }: CallScreenProps) 
         <output className="text-muted-foreground">
           {connection === 'connecting' && 'Connecting…'}
           {connection === 'reconnecting' && 'The connection is lost. Reconnecting…'}
+          {isOwnShown && <span className="sr-only">You are showing your screen. </span>}
           {first !== undefined && <span className="sr-only">{first.who} is showing a screen.</span>}
           {isAlone && 'Only you are here. Your team can join from Meetings.'}
         </output>
