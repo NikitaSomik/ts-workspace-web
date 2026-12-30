@@ -337,6 +337,7 @@ test('long words are cut to a title, and quoted in full', async () => {
   expect(await titleField()).toHaveValue('word '.repeat(51).trim());
   const quote = within(await form()).getByText(/end\. Let’s fix it\.$/);
   expect(quote.closest('[lang]')).toHaveAttribute('lang', 'en');
+  expect(quote).not.toHaveRole('mark');
 });
 
 test.each([
@@ -446,4 +447,46 @@ test('while the tasks are on their way, the transcript is read and says so', asy
   answer.resolve();
   expect(await said.findByRole('link', { name: 'Fix the login' })).toBeVisible();
   expect(screen.queryByText('Loading tasks…')).not.toBeInTheDocument();
+});
+
+test('a task created before the first answer about the tasks is shown all the same', async () => {
+  const { session, address } = playTranscript();
+  const firstAnswer = Promise.withResolvers<void>();
+  session.tasksHeldUntil = firstAnswer.promise;
+  const { user } = open(address);
+  await screen.findByText('Loading tasks…');
+  session.tasksHeldUntil = Promise.resolve();
+
+  await user.click(await createLink());
+  await titleField();
+  await user.keyboard('Fix the login{Enter}');
+  await screen.findByRole('region', { name: 'Task' });
+  firstAnswer.resolve();
+
+  expect(await (await turn()).findByRole('link', { name: 'Fix the login' })).toBeVisible();
+});
+
+test('a turn lasts until its last word, also when a shorter phrase is inside a longer one', async () => {
+  const { session, meeting, address, originAt } = playTranscript();
+  session.transcript.keep(meeting.id, {
+    language: 'en',
+    phrases: [
+      phraseOf({
+        userId: '8',
+        startedAt: JONAS_SAID_AT,
+        endedAt: '2026-12-20T14:17:55',
+        text: 'It is broken.',
+      }),
+      phraseOf({
+        userId: '8',
+        startedAt: '2026-12-20T14:17:45',
+        endedAt: '2026-12-20T14:17:47',
+        text: 'Let’s fix it.',
+      }),
+    ],
+  });
+  session.tasks = [taskOf({ title: 'Fix the login', origin: originAt('2026-12-20T14:17:54') })];
+  open(address);
+
+  expect(await (await turn()).findByRole('link', { name: 'Fix the login' })).toBeVisible();
 });

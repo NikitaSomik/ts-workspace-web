@@ -128,9 +128,9 @@ function NewTask({
   return (
     <>
       <PanelTitle>New task</PanelTitle>
-      <blockquote className="flex flex-col gap-1">
+      <blockquote className="flex flex-col gap-1 border-l-2 pl-3">
         <p lang={language} className="wrap-anywhere">
-          <mark className="bg-mark text-mark-foreground">{turn.text}</mark>
+          {turn.text}
         </p>
         <footer className="wrap-anywhere text-muted-foreground">
           {whoInWords(turn.userId, { userId, members })}, {timeSince(startedAt, turn.startedAt)}

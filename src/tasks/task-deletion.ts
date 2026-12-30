@@ -5,7 +5,7 @@ import { SignedOutError, UnexpectedAnswerError } from '../api/errors';
 import { isStillMemberOf, workspacesQuery } from '../workspaces/workspaces';
 import { useTellDeleted } from './deletion-notice';
 import type { Task } from './task';
-import { taskQuery, workspaceTasksKey } from './task-list';
+import { refreshTaskLists, taskQuery } from './task-list';
 import { taskChangeKey } from './use-task-change';
 
 export type DeletionOutcome =
@@ -50,7 +50,7 @@ export function useTaskDeletion(task: Task, { page, onRefused }: TaskDeletion) {
 
   async function closeDeleted() {
     await queryClient.cancelQueries({ queryKey: taskQuery(task.id).queryKey });
-    await queryClient.invalidateQueries({ queryKey: workspaceTasksKey(task.workspaceId) });
+    await refreshTaskLists(queryClient, task.workspaceId);
     // The task's address is not left for Back to lead to.
     await navigate({ ...page, replace: true, resetScroll: false });
     queryClient.removeQueries({ queryKey: taskQuery(task.id).queryKey });

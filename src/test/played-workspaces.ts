@@ -376,6 +376,8 @@ export function workspaceHandlers(
     http.get(api('/workspaces/:id/tasks'), async ({ params, request }) => {
       const query = new URL(request.url).searchParams;
       played.taskLists.push(decodeURIComponent(new URL(request.url).search));
+      // One that is late tells of the tasks as they were when it was asked.
+      const { tasks } = played;
       await played.tasksHeldUntil;
       const answer = refused();
       if (answer !== undefined) {
@@ -390,7 +392,7 @@ export function workspaceHandlers(
       if (!isMember(params['id'])) {
         return HttpResponse.json(notFound, { status: 404 });
       }
-      const found = played.tasks
+      const found = tasks
         .filter(({ relationships }) => relationships.workspace.data.id === params['id'])
         .filter((task) => matches(task, query));
       const direction = query.get('direction') === 'asc' ? 1 : -1;

@@ -130,3 +130,11 @@ export const taskQuery = (id: string) =>
       return answer.response.status === 404 ? null : taskFrom(documentOf(answer).data);
     },
   });
+
+/** Asks again for the workspace's lists and counts of tasks after one of them has changed. */
+export async function refreshTaskLists(queryClient: QueryClient, workspaceId: string) {
+  const queryKey = workspaceTasksKey(workspaceId);
+  // A first request still on its way would be reused, though it was read before the change.
+  await queryClient.cancelQueries({ queryKey });
+  await queryClient.invalidateQueries({ queryKey });
+}

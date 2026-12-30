@@ -67,23 +67,23 @@ const LONGEST_PAUSE = 30_000;
 
 function turnsOf(phrases: Phrase[]): Turn[] {
   const turns: Turn[] = [];
-  let before: Phrase | undefined;
   for (const phrase of phrases) {
     const turn = turns.at(-1);
-    if (turn !== undefined && before !== undefined && goesOn(before, phrase)) {
+    if (turn !== undefined && goesOn(turn, phrase)) {
       turn.text += ` ${phrase.text}`;
-      turn.endedAt = phrase.endedAt;
+      // A phrase may lie inside the one before it.
+      if (phrase.endedAt > turn.endedAt) {
+        turn.endedAt = phrase.endedAt;
+      }
     } else {
       turns.push({ ...phrase });
     }
-    before = phrase;
   }
   return turns;
 }
 
-const goesOn = (before: Phrase, next: Phrase) =>
-  before.userId === next.userId &&
-  next.startedAt.getTime() - before.endedAt.getTime() <= LONGEST_PAUSE;
+const goesOn = (turn: Turn, next: Phrase) =>
+  turn.userId === next.userId && next.startedAt.getTime() - turn.endedAt.getTime() <= LONGEST_PAUSE;
 
 /** Who was speaking, and when: an origin without its meeting. */
 export type Moment = Omit<TaskOrigin, 'meetingId'>;

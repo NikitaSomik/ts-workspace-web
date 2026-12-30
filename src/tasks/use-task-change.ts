@@ -3,7 +3,7 @@ import { membersQuery } from '../workspaces/members';
 import { workspacesQuery } from '../workspaces/workspaces';
 import type { AssigneeOutcome, DetailsOutcome, TransitionOutcome } from './task-changes';
 import { taskHistoryKey } from './task-history';
-import { taskQuery, workspaceTasksKey } from './task-list';
+import { refreshTaskLists, taskQuery } from './task-list';
 
 /** What is changed: a task, or a workspace that gets a new one. */
 export type ChangedPlace = { workspaceId: string; taskId: string | undefined };
@@ -22,8 +22,7 @@ export function useTaskChange<
     await queryClient.cancelQueries({ queryKey: taskHistoryKey(changedId) });
     await queryClient.invalidateQueries({ queryKey: taskHistoryKey(changedId) });
   };
-  const refreshLists = () =>
-    void queryClient.invalidateQueries({ queryKey: workspaceTasksKey(workspaceId) });
+  const refreshLists = () => void refreshTaskLists(queryClient, workspaceId);
 
   return useMutation({
     mutationFn: send,
