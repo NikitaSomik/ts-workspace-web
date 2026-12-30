@@ -3,6 +3,7 @@ import type { LinkOptions } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { useRef, useState } from 'react';
 import { badgeVariants } from '#components/ui/badge';
+import { OriginSection } from '../meetings/origin-section';
 import { moveFocus } from '../ui/focus';
 import { NotAnswering } from '../ui/not-answering';
 import { PanelTitle } from '../ui/page-title';
@@ -157,6 +158,9 @@ function Facts({ task, page, onEdit }: FactsProps) {
           </dd>
         </div>
       </dl>
+      {task.origin !== undefined && (
+        <OriginSection workspaceId={task.workspaceId} origin={task.origin} />
+      )}
       <TaskHistorySection task={task} />
     </>
   );

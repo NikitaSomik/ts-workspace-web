@@ -13,9 +13,9 @@ import { membersQuery } from '../workspaces/members';
 import { whoInWords } from '../workspaces/who';
 import { useMayWorkOnTasks } from '../workspaces/workspaces';
 import { besideMeeting } from './beside-meeting';
-import { mayHaveTranscript, type Meeting, type MeetingLanguage } from './meeting';
-import { meetingQuery } from './meeting-list';
-import { transcriptQuery, turnId, turnOf, useTurnOf, type Turn, type Moment } from './transcript';
+import type { Meeting, MeetingLanguage } from './meeting';
+import { turnId, useTurnOf, type Moment, type Turn } from './transcript';
+import { useWordsOfMoment } from './words-of-moment';
 
 type TaskFromWordsPanelProps = {
   workspaceId: string;
@@ -68,38 +68,35 @@ export const newTaskLinkId = (turn: Turn) => `task-from-${turnId(turn)}`;
 type ContentProps = TaskFromWordsPanelProps & { onRetry: () => void };
 
 function Content({ workspaceId, meetingId, moment, userId, onRetry }: ContentProps) {
-  const meeting = useQuery(meetingQuery(meetingId));
-  const isHandedOver =
-    meeting.data?.workspaceId === workspaceId &&
-    mayHaveTranscript(meeting.data) &&
-    meeting.data.recording?.state === 'handed_over';
-  const transcript = useQuery({ ...transcriptQuery(meetingId), enabled: isHandedOver });
+  const words = useWordsOfMoment({ workspaceId, meetingId, moment });
 
-  if (meeting.isPending || (isHandedOver && transcript.isPending)) {
-    return <output>Loading…</output>;
-  }
-  if (meeting.isLoadingError || (isHandedOver && transcript.isLoadingError)) {
-    return (
-      <>
-        <PanelTitle>These words didn’t open</PanelTitle>
-        <NotAnswering
-          onRetry={() => {
-            onRetry();
-            void (meeting.isLoadingError ? meeting : transcript).refetch();
-          }}
+  switch (words.state) {
+    case 'loading':
+      return <output>Loading…</output>;
+    case 'not-loaded':
+      return (
+        <>
+          <PanelTitle>These words didn’t open</PanelTitle>
+          <NotAnswering
+            onRetry={() => {
+              onRetry();
+              words.retry();
+            }}
+          />
+        </>
+      );
+    case 'not-there':
+      return <PanelTitle key="not-here">These words aren’t in the transcript</PanelTitle>;
+    case 'there':
+      return (
+        <NewTask
+          meeting={words.meeting}
+          turn={words.turn}
+          language={words.language}
+          userId={userId}
         />
-      </>
-    );
+      );
   }
-  const written =
-    isHandedOver && transcript.data?.state === 'written' ? transcript.data : undefined;
-  const turn = written && moment && turnOf(written.turns, moment);
-  if (!meeting.data || turn === undefined) {
-    return <PanelTitle key="not-here">These words aren’t in the transcript</PanelTitle>;
-  }
-  return (
-    <NewTask meeting={meeting.data} turn={turn} language={written?.language} userId={userId} />
-  );
 }
 
 type NewTaskProps = {

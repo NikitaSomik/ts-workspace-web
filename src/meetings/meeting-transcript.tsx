@@ -1,8 +1,8 @@
 import { useQuery, type Query } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { PlusIcon } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { buttonVariants } from '#components/ui/button';
 import { DeletedNotice } from '../tasks/deleted-notice';
 import { StatusIcon } from '../tasks/status-icon';
@@ -10,6 +10,7 @@ import { STATUS_NAMES, type Task } from '../tasks/task';
 import { rowId } from '../tasks/task-group';
 import { meetingTasksQuery } from '../tasks/task-list';
 import { timeSince } from '../ui/day';
+import { moveFocus } from '../ui/focus';
 import { NotAnswering } from '../ui/not-answering';
 import { PersonAvatar } from '../ui/person-avatar';
 import { memberName, membersQuery } from '../workspaces/members';
@@ -55,6 +56,8 @@ export function MeetingTranscript({ meeting, userId, deletedTitle }: MeetingTran
     tasks.data ?? [],
     ({ origin }) => origin && turnOf(turns, origin),
   );
+  // Of the page as it is shown: on the way here a panel may still cover the words.
+  const hash = useRouterState({ select: ({ resolvedLocation }) => resolvedLocation?.hash });
   const mayWorkOnTasks = useMayWorkOnTasks(meeting.workspaceId);
   const focusHeading = () => {
     heading.current?.focus({ preventScroll: true });
@@ -106,6 +109,7 @@ export function MeetingTranscript({ meeting, userId, deletedTitle }: MeetingTran
             <Said
               key={turnId(turn)}
               turn={turn}
+              isLinkedTo={turnId(turn) === hash}
               meeting={meeting}
               tasks={tasksOfTurns.get(turn) ?? []}
               mayCreateTask={mayWorkOnTasks}
@@ -179,6 +183,8 @@ function LostSound({ userIds, names }: { userIds: string[]; names: Names }) {
 
 type SaidProps = {
   turn: Turn;
+  /** Whether the address leads to these words. */
+  isLinkedTo: boolean;
   meeting: Meeting;
   /** Those created from these words. */
   tasks: Task[];
@@ -187,16 +193,26 @@ type SaidProps = {
   names: Names;
 };
 
-function Said({ turn, meeting, tasks, mayCreateTask, language, names }: SaidProps) {
+function Said({ turn, isLinkedTo, meeting, tasks, mayCreateTask, language, names }: SaidProps) {
   const { userId, startedAt, text } = turn;
   const who = whoInWords(userId, names);
   const when = timeSince(meeting.startedAt, startedAt);
+  const item = useRef<HTMLLIElement>(null);
+
+  // The browser looks for the place in the address before the transcript is there.
+  useEffect(() => {
+    if (isLinkedTo && item.current !== null) {
+      leadTo(item.current);
+    }
+  }, [isLinkedTo]);
 
   return (
     <li
+      ref={item}
       id={turnId(turn)}
       tabIndex={-1}
-      className="flex gap-3 rounded-2xl px-3 py-2 outline-none has-aria-[current]:bg-accent"
+      aria-current={isLinkedTo ? 'location' : undefined}
+      className="flex scroll-mt-12 gap-3 rounded-2xl px-3 py-2 outline-none has-aria-[current]:bg-accent aria-[current]:bg-accent"
     >
       <PersonAvatar name={memberName(userId, names.members)} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -233,6 +249,16 @@ function Said({ turn, meeting, tasks, mayCreateTask, language, names }: SaidProp
       </div>
     </li>
   );
+}
+
+/** Unless the user is somewhere else on the page by now, as after Back or a long wait. */
+function leadTo(words: HTMLElement) {
+  // A panel that has just closed gives the focus back to the task's link under the words.
+  const isAtTheWords = words.contains(document.activeElement);
+  moveFocus({ to: words, from: isAtTheWords ? words : document.querySelector('h1') });
+  if (document.activeElement === words) {
+    words.scrollIntoView({ block: 'start' });
+  }
 }
 
 function TaskOfWords({ task, meetingId }: { task: Task; meetingId: string }) {

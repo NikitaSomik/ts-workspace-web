@@ -46,6 +46,11 @@ export class PlayedTranscript {
     });
   }
 
+  /** What an operator does on a request to delete a transcript. */
+  forget(meetingId: string) {
+    this.#transcripts.delete(meetingId);
+  }
+
   of(meetingId: string) {
     return this.#transcripts.get(meetingId);
   }

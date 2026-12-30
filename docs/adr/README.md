@@ -54,3 +54,4 @@ Statuses:
 | [0020](0020-one-screen-is-shown-at-a-time-and-without-sound.md) | One screen is shown at a time, and without sound | accepted | 2026-12-30 |
 | [0021](0021-a-transcript-stands-on-its-meetings-page-and-shows-by-itself.md) | A transcript stands on its meeting's page and shows by itself | accepted | 2026-12-30 |
 | [0022](0022-a-task-is-created-from-a-turn-of-the-transcript-beside-it.md) | A task is created from a turn of the transcript, beside it | accepted | 2026-12-30 |
+| [0023](0023-a-task-quotes-the-words-it-came-from-and-leads-back-to-them.md) | A task quotes the words it came from and leads back to them | accepted | 2026-12-30 |
