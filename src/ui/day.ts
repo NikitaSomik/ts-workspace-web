@@ -27,3 +27,15 @@ export function minutesInWords(minutes: number): string {
   const parts = [hours > 0 && `${hours} hr`, minutes % 60 > 0 && `${minutes % 60} min`];
   return parts.filter((part) => part !== false).join(' ');
 }
+
+const twoDigits = (value: number) => String(value).padStart(2, '0');
+
+/** How far into it something came, as a player shows it: `12:40`, `1:02:09`. */
+export function timeSince(start: Date, at: Date): string {
+  const seconds = Math.max(0, Math.floor((at.getTime() - start.getTime()) / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  return hours > 0
+    ? `${hours}:${twoDigits(minutes)}:${twoDigits(seconds % 60)}`
+    : `${minutes}:${twoDigits(seconds % 60)}`;
+}

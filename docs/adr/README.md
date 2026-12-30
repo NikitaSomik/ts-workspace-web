@@ -52,3 +52,4 @@ Statuses:
 | [0018](0018-the-secret-of-an-invitation-leaves-the-address-and-stays-in-the-tab.md) | The secret of an invitation leaves the address and stays in the tab | accepted | 2026-12-28 |
 | [0019](0019-meetings-are-listed-by-whether-they-go-on-and-each-has-a-page.md) | Meetings are listed by whether they go on, and each has a page | accepted | 2026-12-29 |
 | [0020](0020-one-screen-is-shown-at-a-time-and-without-sound.md) | One screen is shown at a time, and without sound | accepted | 2026-12-30 |
+| [0021](0021-a-transcript-stands-on-its-meetings-page-and-shows-by-itself.md) | A transcript stands on its meeting's page and shows by itself | accepted | 2026-12-30 |

@@ -14,6 +14,7 @@ import { EndMeetingButton } from './end-meeting-button';
 import { JoinMeeting } from './join-meeting';
 import type { Meeting } from './meeting';
 import { meetingQuery, showEnded } from './meeting-list';
+import { MeetingTranscript } from './meeting-transcript';
 import { CallScreen } from './room/call-screen';
 import type { DeviceChoices } from './room/devices';
 import type { Access } from './room/line';
@@ -157,9 +158,13 @@ function OpenedMeeting({ meeting, userId }: OpenedMeetingProps) {
           {meeting.creatorId === userId && <EndMeetingButton meeting={meeting} />}
         </JoinMeeting>
       )}
+      {mayHaveTranscript(meeting) && <MeetingTranscript meeting={meeting} userId={userId} />}
     </Layout>
   );
 }
+
+const mayHaveTranscript = ({ status, recording }: Meeting) =>
+  status === 'ended' && recording !== undefined && recording.state !== 'empty';
 
 type FactsProps = OpenedMeetingProps & { children: ReactNode };
 

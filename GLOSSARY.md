@@ -66,6 +66,11 @@ The picture of someone's screen, window or tab that the others in the call see. 
 and stops showing it.
 _Avoid_: screen share, presentation, stream
 
+**Turn**:
+What one person said in a meeting until someone else spoke or it was silent for long. A transcript
+is shown as turns; Transcript itself answers with phrases.
+_Avoid_: message, segment, line
+
 **Line**:
 What carries the call between the user and LiveKit. It is connected while the call is on screen;
 when it is cut, the reason is told in the call's words.
