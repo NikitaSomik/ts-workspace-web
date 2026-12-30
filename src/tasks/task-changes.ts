@@ -2,7 +2,7 @@ import { monolith } from '../api/client';
 import { SignedOutError, UnexpectedAnswerError } from '../api/errors';
 import type { components } from '../api/generated/monolith';
 import { refusedFields, type ErrorDocument } from '../api/refusals';
-import { taskFrom, type Task, type Transition } from './task';
+import { taskFrom, type Task, type TaskOrigin, type Transition } from './task';
 
 export type TaskDetails = {
   title: string;
@@ -28,9 +28,28 @@ export async function createTask(
   workspaceId: string,
   details: TaskDetails,
 ): Promise<DetailsOutcome> {
+  return sendNewTask(workspaceId, { ...bodyOf(details), origin: null });
+}
+
+/** A task that keeps which words in a meeting it was created from. */
+export async function createTaskFromWords(
+  workspaceId: string,
+  details: TaskDetails,
+  { meetingId, userId, saidAt }: TaskOrigin,
+): Promise<DetailsOutcome> {
+  return sendNewTask(workspaceId, {
+    ...bodyOf(details),
+    origin: { meeting_id: meetingId, user_id: Number(userId), said_at: saidAt.toISOString() },
+  });
+}
+
+async function sendNewTask(
+  workspaceId: string,
+  body: components['schemas']['CreateTaskDTO'],
+): Promise<DetailsOutcome> {
   const answer = await monolith.POST('/api/v1/workspaces/{id}/tasks', {
     params: { path: { id: workspaceId } },
-    body: bodyOf(details),
+    body,
   });
   return detailsOutcomeOf(answer);
 }

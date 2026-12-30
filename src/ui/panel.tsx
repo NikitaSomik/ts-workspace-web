@@ -1,6 +1,6 @@
 import { Link, useNavigate, type LinkOptions } from '@tanstack/react-router';
 import { XIcon } from 'lucide-react';
-import { useEffect, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { buttonVariants } from '#components/ui/button';
 import { focusPageTitle } from './page-title';
 
@@ -9,14 +9,24 @@ type PanelProps = {
   page: LinkOptions;
   label: string;
   closeLabel: string;
-  /** The id of what leads here on the page; the focus returns to it. */
-  openedFrom: string;
+  /** The id of what leads here on the page, if anything does; the focus returns to it. */
+  openedFrom: string | undefined;
+  /** The id of the place that held it: takes the focus when what led here is gone. */
+  openedFromPlace?: string | undefined;
   ref: RefObject<HTMLElement | null>;
   children: ReactNode;
 };
 
 /** What opens beside a page, and closes to it. */
-export function Panel({ page, label, closeLabel, openedFrom, ref: panel, children }: PanelProps) {
+export function Panel({
+  page,
+  label,
+  closeLabel,
+  openedFrom,
+  openedFromPlace,
+  ref: panel,
+  children,
+}: PanelProps) {
   const navigate = useNavigate();
 
   // What is still loading has no title to focus yet, and Escape closes it all the same.
@@ -44,11 +54,16 @@ export function Panel({ page, label, closeLabel, openedFrom, ref: panel, childre
     };
   }, [navigate, page, panel]);
 
+  // Where the focus returns to may change while the panel is open, and only its end moves it there.
+  const wayBack = useRef({ openedFrom, openedFromPlace });
+  useEffect(() => {
+    wayBack.current = { openedFrom, openedFromPlace };
+  }, [openedFrom, openedFromPlace]);
   useEffect(
     () => () => {
-      returnFocusTo(openedFrom);
+      returnFocusTo(wayBack.current.openedFrom, wayBack.current.openedFromPlace);
     },
-    [openedFrom],
+    [],
   );
 
   return (
@@ -75,14 +90,17 @@ export function Panel({ page, label, closeLabel, openedFrom, ref: panel, childre
 }
 
 /** The focus that was in the panel is lost with it; one that has moved on is left alone. */
-function returnFocusTo(openedFrom: string) {
+function returnFocusTo(openedFrom: string | undefined, place: string | undefined) {
   if (document.activeElement !== document.body) {
     return;
   }
-  const opener = document.getElementById(openedFrom);
+  const opener = elementOf(openedFrom) ?? elementOf(place);
   if (opener === null) {
     focusPageTitle();
   } else {
     opener.focus({ preventScroll: true });
   }
 }
+
+const elementOf = (id: string | undefined) =>
+  id === undefined ? null : document.getElementById(id);

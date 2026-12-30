@@ -1,4 +1,5 @@
 import { useIsMutating } from '@tanstack/react-query';
+import type { LinkOptions } from '@tanstack/react-router';
 import {
   BanIcon,
   CheckIcon,
@@ -61,6 +62,8 @@ const VARIANTS = {
 
 type TaskActionsProps = {
   task: Task;
+  /** The page beside the task. */
+  page: LinkOptions;
   mayWorkOnTasks: boolean;
   mayDeleteTasks: boolean;
   onEdit: () => void;
@@ -75,6 +78,7 @@ type Move = { transition: PlainTransition } | { transition: TransitionWithReason
 /** What can be done with the task: the transitions the monolith allows it, an edit, deleting. */
 export function TaskActions({
   task,
+  page,
   mayWorkOnTasks,
   mayDeleteTasks,
   onEdit,
@@ -162,6 +166,7 @@ export function TaskActions({
           {mayDeleteTasks && (
             <DeleteTaskButton
               task={task}
+              page={page}
               disabled={isChanging}
               onRefused={() => {
                 setIsDeletionRefused(true);

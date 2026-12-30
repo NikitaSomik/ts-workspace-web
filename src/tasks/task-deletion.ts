@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useNavigate, useRouter, type LinkOptions } from '@tanstack/react-router';
 import { monolith } from '../api/client';
 import { SignedOutError, UnexpectedAnswerError } from '../api/errors';
 import { isStillMemberOf, workspacesQuery } from '../workspaces/workspaces';
 import { useTellDeleted } from './deletion-notice';
 import type { Task } from './task';
-import { taskQuery, workspaceTasksKey } from './task-list';
+import { refreshTaskLists, taskQuery } from './task-list';
 import { taskChangeKey } from './use-task-change';
 
 export type DeletionOutcome =
@@ -32,11 +32,17 @@ export async function deleteTask(taskId: string): Promise<DeletionOutcome> {
   }
 }
 
+type TaskDeletion = {
+  /** The page beside the task, which the panel closes to. */
+  page: LinkOptions;
+  onRefused: () => void;
+};
+
 /**
- * Deletes the task after the changes still on their way, and closes its panel onto the list
+ * Deletes the task after the changes still on their way, and closes its panel onto the page
  * without it. Its outcome is acted on here, where it survives the panel going away meanwhile.
  */
-export function useTaskDeletion(task: Task, { onRefused }: { onRefused: () => void }) {
+export function useTaskDeletion(task: Task, { page, onRefused }: TaskDeletion) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const router = useRouter();
@@ -44,15 +50,9 @@ export function useTaskDeletion(task: Task, { onRefused }: { onRefused: () => vo
 
   async function closeDeleted() {
     await queryClient.cancelQueries({ queryKey: taskQuery(task.id).queryKey });
-    await queryClient.invalidateQueries({ queryKey: workspaceTasksKey(task.workspaceId) });
+    await refreshTaskLists(queryClient, task.workspaceId);
     // The task's address is not left for Back to lead to.
-    await navigate({
-      to: '/workspaces/$workspaceId/tasks',
-      params: { workspaceId: task.workspaceId },
-      search: (current) => current,
-      replace: true,
-      resetScroll: false,
-    });
+    await navigate({ ...page, replace: true, resetScroll: false });
     queryClient.removeQueries({ queryKey: taskQuery(task.id).queryKey });
     tellDeleted({ title: task.title, href: router.state.location.href });
   }

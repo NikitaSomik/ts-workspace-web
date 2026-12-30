@@ -33,13 +33,21 @@ type Leaving = {
   letGo: () => boolean;
 };
 
+/**
+ * What an address must keep for the form to stay: a filter in the search changes nothing for most
+ * forms, and what one is about may be written there.
+ */
+export type FormAddress = 'path' | 'path-and-search';
+
 /** Asks before another page takes the place of a form with something typed in it. */
-export function useAskBeforeLeaving(form: FormState): Leaving {
+export function useAskBeforeLeaving(form: FormState, address: FormAddress = 'path'): Leaving {
   const words = WORDS[form === 'sending' ? 'sending' : 'typed'];
   const leaving = useBlocker({
-    // A filter changes the address too, and the form stays.
     shouldBlockFn: ({ current, next }) =>
-      form !== 'untouched' && current.pathname !== next.pathname,
+      form !== 'untouched' &&
+      (current.pathname !== next.pathname ||
+        (address === 'path-and-search' &&
+          JSON.stringify(current.search) !== JSON.stringify(next.search))),
     enableBeforeUnload: form !== 'untouched',
     withResolver: true,
   });

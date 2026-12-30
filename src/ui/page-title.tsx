@@ -20,7 +20,10 @@ export function PageTitle({ children }: TitleProps) {
   }, [children]);
 
   useLayoutEffect(() => {
-    heading.current?.focus({ preventScroll: true });
+    // A page may come after the panel beside it, where the user is already.
+    if (!document.activeElement?.closest('[data-panel]')) {
+      heading.current?.focus({ preventScroll: true });
+    }
   }, []);
 
   return (

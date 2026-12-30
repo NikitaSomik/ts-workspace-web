@@ -49,3 +49,7 @@ export function meetingFrom({
         : { language: attributes.language ?? undefined, state: attributes.recording_state },
   };
 }
+
+/** Of one that is over: whether it was recorded and there was something to hear. */
+export const mayHaveTranscript = ({ status, recording }: Meeting) =>
+  status === 'ended' && recording !== undefined && recording.state !== 'empty';

@@ -54,6 +54,8 @@
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-black: var(--black);
+  --color-mark: var(--mark);
+  --color-mark-foreground: var(--mark-foreground);
   --color-status-todo: var(--status-todo);
   --color-status-in-progress: var(--status-in-progress);
   --color-status-blocked: var(--status-blocked);

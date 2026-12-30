@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { LinkOptions } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { useRef, useState } from 'react';
 import { badgeVariants } from '#components/ui/badge';
@@ -6,7 +7,6 @@ import { moveFocus } from '../ui/focus';
 import { NotAnswering } from '../ui/not-answering';
 import { PanelTitle } from '../ui/page-title';
 import { Panel } from '../ui/panel';
-import { besideTasks } from './beside-tasks';
 import { useMayDeleteTasks, useMayWorkOnTasks } from '../workspaces/workspaces';
 import { AssigneeField } from './assignee-field';
 import { Due } from './due';
@@ -19,19 +19,27 @@ import { TaskHistorySection } from './task-history-section';
 import { rowId } from './task-group';
 import { taskQuery } from './task-list';
 
-type TaskPanelProps = { workspaceId: string; taskId: string };
+type TaskPanelProps = {
+  workspaceId: string;
+  taskId: string;
+  /** The page beside the task, which the panel closes to. */
+  page: LinkOptions;
+  /** The id of the place on that page that holds the link to the task. */
+  openedFromPlace?: string | undefined;
+};
 
-export function TaskPanel({ workspaceId, taskId }: TaskPanelProps) {
+export function TaskPanel({ workspaceId, taskId, page, openedFromPlace }: TaskPanelProps) {
   const task = useQuery(taskQuery(taskId));
   const panel = useRef<HTMLElement>(null);
 
   return (
     <Panel
       ref={panel}
-      page={besideTasks(workspaceId)}
+      page={page}
       label="Task"
       closeLabel="Close task"
       openedFrom={rowId(taskId)}
+      openedFromPlace={openedFromPlace}
     >
       {task.isPending && <output>Loading…</output>}
       {task.isLoadingError && (
@@ -45,12 +53,16 @@ export function TaskPanel({ workspaceId, taskId }: TaskPanelProps) {
           />
         </>
       )}
-      {task.data !== undefined && <Content task={task.data} workspaceId={workspaceId} />}
+      {task.data !== undefined && (
+        <Content task={task.data} workspaceId={workspaceId} page={page} />
+      )}
     </Panel>
   );
 }
 
-function Content({ task, workspaceId }: { task: Task | null; workspaceId: string }) {
+type ContentProps = Pick<TaskPanelProps, 'workspaceId' | 'page'> & { task: Task | null };
+
+function Content({ task, workspaceId, page }: ContentProps) {
   const [isEditing, setIsEditing] = useState(false);
   // A task of another workspace the user is in is not looked at from this one.
   if (task === null || task.workspaceId !== workspaceId) {
@@ -61,6 +73,7 @@ function Content({ task, workspaceId }: { task: Task | null; workspaceId: string
     return (
       <Facts
         task={task}
+        page={page}
         onEdit={() => {
           setIsEditing(true);
         }}
@@ -86,7 +99,9 @@ function Content({ task, workspaceId }: { task: Task | null; workspaceId: string
   );
 }
 
-function Facts({ task, onEdit }: { task: Task; onEdit: () => void }) {
+type FactsProps = { task: Task; page: LinkOptions; onEdit: () => void };
+
+function Facts({ task, page, onEdit }: FactsProps) {
   const mayWorkOnTasks = useMayWorkOnTasks(task.workspaceId);
   const mayDeleteTasks = useMayDeleteTasks(task.workspaceId);
   const status = useRef<HTMLOutputElement>(null);
@@ -107,6 +122,7 @@ function Facts({ task, onEdit }: { task: Task; onEdit: () => void }) {
       <PanelTitle>{task.title}</PanelTitle>
       <TaskActions
         task={task}
+        page={page}
         mayWorkOnTasks={mayWorkOnTasks}
         mayDeleteTasks={mayDeleteTasks}
         onEdit={onEdit}

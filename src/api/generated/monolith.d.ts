@@ -740,6 +740,8 @@ export interface components {
             search: string | null;
             /** @default null */
             assignee: string | null;
+            /** @default null */
+            meeting: string | null;
         };
         TaskListQueryDTO: {
             page?: components["schemas"]["PageQueryDTO"];
@@ -756,6 +758,25 @@ export interface components {
             direction: "asc" | "desc";
             filter?: components["schemas"]["TaskFilterDTO"];
         };
+        /** @description What was said in a meeting and led to the task. Its format is checked, not whether the meeting has such words. */
+        TaskOriginDTO: {
+            /**
+             * Format: uuid
+             * @example 019b0c5e-7d1c-7c3e-9d59-0a4d5f1b2c3d
+             */
+            meeting_id: string;
+            /**
+             * @description Who said it
+             * @example 7
+             */
+            user_id: number;
+            /**
+             * Format: date-time
+             * @description When it was said, with a time zone and at most milliseconds; answered in UTC with milliseconds
+             * @example 2026-12-01T10:00:03.320+00:00
+             */
+            said_at: string;
+        };
         CreateTaskDTO: {
             /** @example Buy milk */
             title: string;
@@ -770,6 +791,8 @@ export interface components {
              * @example 2026-04-01
              */
             due_date: string | null;
+            /** @default null */
+            origin: components["schemas"]["TaskOriginDTO"] | (never | null);
         };
         ReassignTasksDTO: {
             /**
@@ -901,6 +924,7 @@ export interface components {
                 block_reason: string | null;
                 /** Format: date */
                 due_date: string | null;
+                origin: components["schemas"]["TaskOriginDTO"] | (never | null);
                 /** Format: date-time */
                 created_at: string;
                 /** Format: date-time */
@@ -2318,6 +2342,12 @@ export interface operations {
                      * @example me
                      */
                     assignee?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description The id of the meeting where what led to the task was said.
+                     * @example 019b0c5e-7d1c-7c3e-9d59-0a4d5f1b2c3d
+                     */
+                    meeting?: string | null;
                 };
                 /** @description Defaults to relevance when `filter[search]` is given, otherwise to `created_at`. With a search, tasks that tie on the chosen field are ranked by relevance. */
                 sort?: "created_at" | "status" | "due_date";
