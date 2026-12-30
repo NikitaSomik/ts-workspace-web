@@ -1,6 +1,7 @@
 import { minutesInWords, momentInWords } from '../ui/day';
 import type { Limits, Meeting, MeetingLanguage, Recording } from './meeting';
 import type { Cut } from './room/line';
+import type { Transcript } from './transcript';
 
 export const LONGEST_NAME = 200;
 
@@ -28,6 +29,28 @@ export function recordingInWords(recording: Recording | undefined, hasEnded: boo
   const language =
     recording.language === undefined ? '' : `, in ${LANGUAGE_NAMES[recording.language]}`;
   return hasEnded ? `Sound was recorded${language}` : `Sound is recorded${language}`;
+}
+
+/** `isLate` when it has been written for longer than the page goes on asking. */
+export function transcriptInWords(transcript: Transcript | null, isLate: boolean): string {
+  switch (transcript?.state) {
+    case undefined:
+      return 'The transcript of this meeting isn’t here.';
+    case 'being-written':
+      return isLate
+        ? 'The transcript is taking longer than usual. Come back to it later.'
+        : 'The transcript is being written. It takes a few minutes, and shows here by itself.';
+    case 'failed':
+      return 'The sound couldn’t be turned into text, so this meeting has no transcript.';
+    case 'written': {
+      if (transcript.turns.length === 0) {
+        return 'No words were heard in the recording.';
+      }
+      return transcript.language === undefined
+        ? 'A computer wrote the transcript, so some words may be wrong.'
+        : `The transcript is in ${LANGUAGE_NAMES[transcript.language]}. A computer wrote it, so some words may be wrong.`;
+    }
+  }
 }
 
 export const limitsInWords = ({ participants, minutes }: Limits) =>

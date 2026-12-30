@@ -4,6 +4,7 @@
 
 MONOLITH_REF ?= main
 MEET_REF ?= main
+TRANSCRIPT_REF ?= main
 
 ## —— Run —————————————————————————————————————————
 install:        ## Install the locked dependencies, the type generator's too
@@ -17,8 +18,8 @@ build:          ## Build the static files into dist/
 	pnpm exec vite build
 
 ## —— Contracts ———————————————————————————————————
-contracts:      ## Copy the services' OpenAPI files and generate the types (MONOLITH_REF=main MEET_REF=main)
-	bin/copy-contracts $(MONOLITH_REF) $(MEET_REF)
+contracts:      ## Copy the services' OpenAPI files and generate the types (MONOLITH_REF=main MEET_REF=main TRANSCRIPT_REF=main)
+	bin/copy-contracts $(MONOLITH_REF) $(MEET_REF) $(TRANSCRIPT_REF)
 	$(MAKE) --no-print-directory types
 
 types:          ## Generate the types from contracts/

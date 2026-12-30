@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Copies the OpenAPI files of the monolith and of Meet as they are at a branch, tag or commit of
-# each, and records the commits, so that a build never depends on what a service's main says
-# that day.
+# Copies the OpenAPI files of the monolith, Meet and Transcript as they are at a branch, tag or
+# commit of each, and records the commits, so that a build never depends on what a service's main
+# says that day.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,3 +21,4 @@ copy() {
 
 copy monolith NikitaSomik/php-workspace-service "${1:-main}"
 copy meet NikitaSomik/go-meet-service "${2:-main}"
+copy transcript NikitaSomik/py-transcript-service "${3:-main}"

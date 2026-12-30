@@ -3,6 +3,7 @@ import { setupServer } from 'msw/node';
 import type { components } from '../api/generated/monolith';
 import { invitationLinkHandlers, type InvitationLink } from './played-invitation-links';
 import { meetingHandlers, PlayedMeet } from './played-meetings';
+import { PlayedTranscript, transcriptHandlers } from './played-transcripts';
 import { PlayedWorkspaces, workspaceHandlers } from './played-workspaces';
 
 type Profile = components['schemas']['UserResponseSchema'];
@@ -103,6 +104,8 @@ class MonolithSession extends PlayedWorkspaces {
   places: 'free' | 'taken' = 'free';
   /** The service of meetings, which stands behind the same address and the same session. */
   readonly meet = new PlayedMeet();
+  /** The service of transcripts, behind the same address and session too. */
+  readonly transcript = new PlayedTranscript();
   readonly received: string[] = [];
   readonly signInBodies: unknown[] = [];
   readonly registrationBodies: unknown[] = [];
@@ -121,6 +124,9 @@ class MonolithSession extends PlayedWorkspaces {
         this.access === 'expired' ? HttpResponse.json(unauthorized, { status: 401 }) : undefined,
       ),
       ...meetingHandlers(this, api, () =>
+        this.access === 'expired' ? HttpResponse.json(unauthorized, { status: 401 }) : undefined,
+      ),
+      ...transcriptHandlers(this.transcript, api, () =>
         this.access === 'expired' ? HttpResponse.json(unauthorized, { status: 401 }) : undefined,
       ),
       http.get(api('/profile'), async () => {

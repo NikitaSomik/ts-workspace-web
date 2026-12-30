@@ -17,6 +17,7 @@ OpenAPI 3.0, Meet's and Transcript's 3.1. Types written by hand drift from them 
   `make contracts` refreshes them. CI generates the types again and fails on a difference.
   The monolith's is here; Meet's and Transcript's come with the meeting screens.
   *Extended on 2026-12-29, in [#18](https://github.com/NikitaSomik/ts-workspace-web/pull/18):* Meet's is here too; Transcript's comes with the transcripts.
+  *Extended on 2026-12-30, in [#22](https://github.com/NikitaSomik/ts-workspace-web/pull/22):* Transcript's is here too.
 - One module per resource turns a JSON:API document into what screens use. No screen reads
   `data.attributes`.
 - A task's buttons are drawn from the transition links in its answer, never from a copy of

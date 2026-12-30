@@ -65,6 +65,8 @@ export class PlayedMeet {
   listsHeldUntil: Promise<void> = Promise.resolve();
   /** A single meeting that is read. */
   readAnswer: 'served' | 'unavailable' = 'served';
+  /** How many times a single meeting was asked for. */
+  reads = 0;
   /** A single meeting is answered once this is settled. */
   readHeldUntil: Promise<void> = Promise.resolve();
   changesAnswer: 'served' | 'unavailable' | 'unreachable' = 'served';
@@ -157,6 +159,7 @@ export function meetingHandlers(
       return HttpResponse.json(body);
     }),
     http.get(api('/meetings/:id'), async ({ params }) => {
+      meet.reads += 1;
       await meet.readHeldUntil;
       const signedOut = refusedToSignedOut();
       if (signedOut !== undefined) {

@@ -32,6 +32,7 @@ with the alternatives that lost and what the choice costs.
 | How is an invitation answered? | On a page that needs no session; the link's secret leaves the address and stays in the tab | [0018](docs/adr/0018-the-secret-of-an-invitation-leaves-the-address-and-stays-in-the-tab.md) |
 | How are meetings found? | Those going on first, then those that ended; each has a page, where the call opens | [0019](docs/adr/0019-meetings-are-listed-by-whether-they-go-on-and-each-has-a-page.md) |
 | How is a screen shown in a call? | One at a time, by anyone in the call, as a picture without sound | [0020](docs/adr/0020-one-screen-is-shown-at-a-time-and-without-sound.md) |
+| Where is a transcript read? | On its meeting's page, which asks for it until it is written; one's phrases in a row stand as one turn | [0021](docs/adr/0021-a-transcript-stands-on-its-meetings-page-and-shows-by-itself.md) |
 
 The words are in the [glossary](GLOSSARY.md).
 
@@ -47,7 +48,8 @@ leaves. Whoever is invited opens the link from the letter, signs in or registers
 declines. The meetings of a workspace: whoever may host them starts one, with a name and a recording
 if they want, everyone sees those going on and those that ended, and who started one ends it.
 Whoever joins sees themselves and chooses their devices first; in the call they see who is there,
-speaks or is muted, and that the sound is recorded.
+speaks or is muted, and that the sound is recorded. After a recorded meeting its page shows who said
+what and when, as soon as it is written.
 
 ## Quick start
 
@@ -82,5 +84,5 @@ time. When it answers "Too many attempts", clear its counters, in the monolith's
 docker compose exec app php bin/console cache:pool:clear cache.rate_limiter
 ```
 
-After a change of the monolith's or Meet's API, `make contracts` copies their OpenAPI files and
-generates the types; `MONOLITH_REF` and `MEET_REF` name a branch other than `main`.
+After a change of a service's API, `make contracts` copies the OpenAPI files of all three and
+generates the types; `MONOLITH_REF`, `MEET_REF` and `TRANSCRIPT_REF` name a branch other than `main`.
