@@ -43,6 +43,8 @@ const connecting = ({ devices }: Entry): Call => ({
     camera: { isOn: devices.camera.isOn, isChanging: true, problem: undefined },
   },
   turn: () => undefined,
+  ownScreen: undefined,
+  turnScreen: () => undefined,
   isSoundBlocked: false,
   allowSound: () => undefined,
 });

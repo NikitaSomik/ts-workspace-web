@@ -31,6 +31,7 @@ with the alternatives that lost and what the choice costs.
 | How are people invited? | From a panel that stays open for the next person; the invitations stand under the members | [0017](docs/adr/0017-invitations-are-kept-under-the-members-and-sent-from-a-panel-that-stays-open.md) |
 | How is an invitation answered? | On a page that needs no session; the link's secret leaves the address and stays in the tab | [0018](docs/adr/0018-the-secret-of-an-invitation-leaves-the-address-and-stays-in-the-tab.md) |
 | How are meetings found? | Those going on first, then those that ended; each has a page, where the call opens | [0019](docs/adr/0019-meetings-are-listed-by-whether-they-go-on-and-each-has-a-page.md) |
+| How is a screen shown in a call? | One at a time, by anyone in the call, as a picture without sound | [0020](docs/adr/0020-one-screen-is-shown-at-a-time-and-without-sound.md) |
 
 The words are in the [glossary](GLOSSARY.md).
 

@@ -61,6 +61,11 @@ What a meeting is while one is in it: the others' pictures and voices, over the 
 joins a call and leaves it; a meeting is started and ended.
 _Avoid_: room (LiveKit's word), conference
 
+**Shown screen**:
+The picture of someone's screen, window or tab that the others in the call see. One shows a screen
+and stops showing it.
+_Avoid_: screen share, presentation, stream
+
 **Line**:
 What carries the call between the user and LiveKit. It is connected while the call is on screen;
 when it is cut, the reason is told in the call's words.

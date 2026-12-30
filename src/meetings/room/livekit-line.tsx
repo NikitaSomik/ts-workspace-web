@@ -20,9 +20,20 @@ import {
 import { useEffect, useEffectEvent, useState } from 'react';
 import { deviceProblemOf, type DeviceKind } from './devices';
 import { whyDisconnected, whyNotConnected } from './why-cut';
-import type { Call, Cut, Entry, LineProps, OwnDevice, Participant } from './line';
+import type {
+  Call,
+  Cut,
+  Entry,
+  LineProps,
+  OwnDevice,
+  OwnScreen,
+  Participant,
+  ScreenProblem,
+} from './line';
 
 const KINDS = ['microphone', 'camera'] as const;
+
+const QUIET_SCREEN = { isChanging: false, problem: undefined };
 
 type Failures = Partial<Record<DeviceKind, OwnDevice['problem']>>;
 
@@ -30,6 +41,7 @@ export default function LiveKitLine({ entry, onCut, children }: LineProps) {
   const [room] = useState(() => roomFor(entry));
   const [failures, setFailures] = useState<Failures>({});
   const [changing, setChanging] = useState(() => chosenOf(entry));
+  const [screen, setScreen] = useState<Omit<OwnScreen, 'isOn'>>(QUIET_SCREEN);
   const cut = useEffectEvent(onCut);
 
   useEffect(() => {
@@ -72,10 +84,27 @@ export default function LiveKitLine({ entry, onCut, children }: LineProps) {
     setChanging((before) => before.filter((other) => other !== kind));
   };
 
+  const turnScreen = async (to: 'on' | 'off') => {
+    setScreen({ isChanging: true, problem: undefined });
+    if (to === 'on') {
+      const problem = await showScreen(room);
+      setScreen({ isChanging: false, problem });
+    } else {
+      await hideScreen(room);
+      setScreen(QUIET_SCREEN);
+    }
+  };
+
   return (
     <RoomContext.Provider value={room}>
       <RoomAudioRenderer />
-      <Conversation failures={failures} changing={changing} onTurn={turn}>
+      <Conversation
+        failures={failures}
+        changing={changing}
+        onTurn={turn}
+        screen={screen}
+        onTurnScreen={turnScreen}
+      >
         {children}
       </Conversation>
     </RoomContext.Provider>
@@ -86,12 +115,21 @@ type ConversationProps = Pick<LineProps, 'children'> & {
   failures: Failures;
   changing: DeviceKind[];
   onTurn: (kind: DeviceKind, to: 'on' | 'off') => Promise<void>;
+  screen: Omit<OwnScreen, 'isOn'>;
+  onTurnScreen: (to: 'on' | 'off') => Promise<void>;
 };
 
-function Conversation({ failures, changing, onTurn, children }: ConversationProps) {
+function Conversation({
+  failures,
+  changing,
+  onTurn,
+  screen,
+  onTurnScreen,
+  children,
+}: ConversationProps) {
   const state = useConnectionState();
   const participants = useParticipants();
-  const { isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant();
+  const { isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled } = useLocalParticipant();
   const { canPlayAudio, startAudio } = useAudioPlayback();
   const deviceOf = (kind: DeviceKind, isOn: boolean): OwnDevice => ({
     isOn,
@@ -109,6 +147,10 @@ function Conversation({ failures, changing, onTurn, children }: ConversationProp
     turn: (kind, to) => {
       void onTurn(kind, to);
     },
+    ownScreen: canShowScreen() ? { ...screen, isOn: isScreenShareEnabled } : undefined,
+    turnScreen: (to) => {
+      void onTurnScreen(to);
+    },
     isSoundBlocked: !canPlayAudio,
     allowSound: () => {
       void startAudio();
@@ -118,6 +160,7 @@ function Conversation({ failures, changing, onTurn, children }: ConversationProp
 
 function seen(participant: LiveKitParticipant): Participant {
   const publication = participant.getTrackPublication(Track.Source.Camera);
+  const shown = participant.getTrackPublication(Track.Source.ScreenShare);
   return {
     userId: participant.identity,
     isSpeaking: participant.isSpeaking,
@@ -131,8 +174,18 @@ function seen(participant: LiveKitParticipant): Participant {
           }
         />
       ) : undefined,
+    screen:
+      shown !== undefined && participant.isScreenShareEnabled && !participant.isLocal ? (
+        <VideoTrack
+          trackRef={{ participant, publication: shown, source: Track.Source.ScreenShare }}
+          className="size-full object-contain"
+        />
+      ) : undefined,
   };
 }
+
+const canShowScreen = () =>
+  'mediaDevices' in navigator && 'getDisplayMedia' in navigator.mediaDevices;
 
 async function connectTo(room: Room, { url, token }: Entry): Promise<Cut | undefined> {
   try {
@@ -185,7 +238,7 @@ async function turnOn(room: Room, kind: DeviceKind): Promise<OwnDevice['problem'
       stop(tracks);
       return undefined;
     }
-    await Promise.all(tracks.map((track) => me.publishTrack(track)));
+    await publishOrLetGo(room, tracks);
     return undefined;
   } catch (error) {
     stop(tracks);
@@ -199,6 +252,61 @@ async function turnOff(room: Room, kind: DeviceKind): Promise<OwnDevice['problem
     return undefined;
   } catch (error) {
     return deviceProblemOf(error);
+  }
+}
+
+async function showScreen(room: Room): Promise<ScreenProblem | undefined> {
+  const me = room.localParticipant;
+  let tracks: LocalTrack[] = [];
+  try {
+    // Without sound: Meet would record it as the words of whoever shows the screen.
+    tracks = await me.createScreenTracks({
+      audio: false,
+      contentHint: 'detail',
+      selfBrowserSurface: 'exclude',
+    });
+    // The user may choose for long. Without a connection it is not known who else shows a screen,
+    // and the client would hold this one back to publish it later.
+    if (room.state !== ConnectionState.Connected) {
+      stop(tracks);
+      return 'failed';
+    }
+    if (isAnotherShown(room)) {
+      stop(tracks);
+      return undefined;
+    }
+    await publishOrLetGo(room, tracks);
+    // The client does not hear of a track that ends while it is being published.
+    if (tracks.some((track) => track.mediaStreamTrack.readyState === 'ended')) {
+      await hideScreen(room);
+    }
+    return undefined;
+  } catch (error) {
+    stop(tracks);
+    return error instanceof DOMException && error.name === 'NotAllowedError'
+      ? 'not-given'
+      : 'failed';
+  }
+}
+
+const isAnotherShown = (room: Room) =>
+  [...room.remoteParticipants.values()].some((participant) => participant.isScreenShareEnabled);
+
+async function hideScreen(room: Room) {
+  const me = room.localParticipant;
+  const track = me.getTrackPublication(Track.Source.ScreenShare)?.track;
+  if (track !== undefined) {
+    // First of all nobody is to see it any more, whatever becomes of the connection.
+    track.stop();
+    await me.unpublishTrack(track).catch(() => undefined);
+  }
+}
+
+async function publishOrLetGo(room: Room, tracks: LocalTrack[]) {
+  await Promise.all(tracks.map((track) => room.localParticipant.publishTrack(track)));
+  // The client lets go of what is published when the call ends, but not of what still was on its way.
+  if (room.state === ConnectionState.Disconnected) {
+    stop(tracks);
   }
 }
 

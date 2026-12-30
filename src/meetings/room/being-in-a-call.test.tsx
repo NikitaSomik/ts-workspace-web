@@ -185,6 +185,123 @@ test('a user turns their own microphone and camera on and off', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent('Your browser blocks the camera.');
 });
 
+const ownScreen = { isOn: false, isChanging: false, problem: undefined };
+const showButton = () => screen.getByRole('button', { name: 'Show screen' });
+
+test('a user shows their screen and stops', async () => {
+  const { user, line } = await joinMeeting();
+  await user.click(showButton());
+  expect(line.screenTurns).toEqual(['on']);
+
+  line.show({ ownScreen: { ...ownScreen, isChanging: true } });
+  expect(showButton()).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.queryByText('You are showing your screen')).not.toBeInTheDocument();
+
+  line.show({ ownScreen: { ...ownScreen, isOn: true } });
+  expect(screen.getByText('You are showing your screen')).toBeVisible();
+  expect(screen.getByRole('status')).toHaveTextContent('You are showing your screen.');
+  expect(await people()).toEqual(['MMYou']);
+
+  await user.click(screen.getByRole('button', { name: 'Stop showing' }));
+  expect(line.screenTurns).toEqual(['on', 'off']);
+  line.show({ ownScreen });
+  expect(screen.queryByText('You are showing your screen')).not.toBeInTheDocument();
+  expect(showButton()).toBeVisible();
+});
+
+test('while someone shows a screen, the others see whose it is and wait with theirs', async () => {
+  const { user, line } = await joinMeeting();
+  const alone = [participantOf('7'), participantOf('8')];
+  line.show({
+    participants: [participantOf('7'), participantOf('8', { screen: <i>The board</i> })],
+  });
+
+  const shown = await screen.findByRole('figure', { name: 'Shown by Jonas Weiß' });
+  expect(within(shown).getByText('The board')).toBeVisible();
+  expect(await people()).toEqual(['MMYou', 'JWJonas Weiß']);
+  expect(showButton()).toHaveAttribute('aria-disabled', 'true');
+  expect(showButton()).toHaveAccessibleDescription(
+    'Jonas Weiß is showing a screen. You can show yours after it.',
+  );
+  await user.click(showButton());
+  expect(line.screenTurns).toEqual([]);
+
+  line.show({ participants: alone });
+  expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+  expect(showButton()).not.toHaveAttribute('aria-disabled', 'true');
+});
+
+test('two who showed their screens at the same moment are both seen', async () => {
+  const { line } = await joinMeeting();
+  line.show({
+    participants: [
+      participantOf('7'),
+      participantOf('8', { screen: <i>The board</i> }),
+      participantOf('99', { screen: <i>The plan</i> }),
+    ],
+    ownScreen: { ...ownScreen, isOn: true },
+  });
+
+  expect(await screen.findByRole('figure', { name: 'Shown by Jonas Weiß' })).toBeVisible();
+  expect(await screen.findByRole('figure', { name: 'Shown by Someone who left' })).toBeVisible();
+  expect(screen.getByText('You are showing your screen')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Stop showing' })).not.toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+});
+
+test.each([
+  { problem: 'not-given', words: /Nothing is shown\. .* allow your browser to record the screen/ },
+  { problem: 'failed', words: 'Your screen didn’t show. Try again.' },
+] as const)('a screen that is not shown ($problem) says so in the call', async (given) => {
+  const { line } = await joinMeeting();
+
+  line.show({ ownScreen: { ...ownScreen, problem: given.problem } });
+
+  expect(screen.getByRole('alert')).toHaveTextContent(given.words);
+  expect(showButton()).not.toHaveAttribute('aria-disabled', 'true');
+});
+
+test('once someone else shows a screen, the user is told that, not to try again', async () => {
+  const { line } = await joinMeeting();
+  line.show({ ownScreen: { ...ownScreen, problem: 'not-given' } });
+
+  line.show({
+    participants: [participantOf('7'), participantOf('8', { screen: <i>The board</i> })],
+  });
+
+  expect(await screen.findByText(/^Jonas Weiß is showing a screen\. You can/)).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('Jonas Weiß is showing a screen.');
+});
+
+test('without a connection a screen is not shown anew, and can be stopped', async () => {
+  const { line } = await joinMeeting();
+
+  line.show({ connection: 'reconnecting' });
+  expect(showButton()).toHaveAttribute('aria-disabled', 'true');
+
+  line.show({ ownScreen: { ...ownScreen, isOn: true } });
+  expect(screen.getByRole('button', { name: 'Stop showing' })).not.toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+});
+
+test('where the browser cannot show a screen, those of the others are still seen', async () => {
+  const { line } = await joinMeeting();
+
+  line.show({
+    participants: [participantOf('7'), participantOf('8', { screen: <i>The board</i> })],
+    ownScreen: undefined,
+  });
+
+  expect(await screen.findByRole('figure', { name: 'Shown by Jonas Weiß' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Show screen' })).not.toBeInTheDocument();
+  expect(screen.queryByText(/You can show yours/)).not.toBeInTheDocument();
+});
+
 test('a browser that keeps the call silent is told to play it', async () => {
   const { user, line } = await joinMeeting();
   line.show({ isSoundBlocked: true });
@@ -343,7 +460,9 @@ test('a microphone muted while Meet is still answering stays muted in the call',
   answer.resolve();
 
   await screen.findByRole('button', { name: 'Leave' });
-  expect(line.entries.map(({ devices }) => devices.microphone.isOn)).toEqual([false]);
+  await waitFor(() => {
+    expect(line.entries.map(({ devices }) => devices.microphone.isOn)).toEqual([false]);
+  });
 });
 
 test('the device the browser has chosen is the one that is named', async () => {

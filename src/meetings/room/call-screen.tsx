@@ -1,7 +1,8 @@
 import { AudioLinesIcon, MicOffIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { Button } from '#components/ui/button';
+import { ScrollArea, ScrollBar } from '#components/ui/scroll-area';
 import { Message } from '../../ui/message';
 import { PageTitle } from '../../ui/page-title';
 import { PersonAvatar } from '../../ui/person-avatar';
@@ -12,6 +13,7 @@ import type { Meeting } from '../meeting';
 import { meetingInWords } from '../words';
 import { deviceAdvice, DeviceButtons } from './device-buttons';
 import type { Call, OwnDevice, Participant } from './line';
+import { screenAdvice, ScreenButton, ShownScreens } from './shown-screens';
 
 type CallScreenProps = {
   meeting: Meeting;
@@ -23,9 +25,21 @@ type CallScreenProps = {
 
 /** The call takes the whole window and is dark in either theme, as pictures are seen best. */
 export function CallScreen({ meeting, userId, call, onLeave }: CallScreenProps) {
-  const { connection, participants, devices } = call;
+  const { connection, participants, devices, ownScreen } = call;
   const namesOf = useNames(meeting.workspaceId, userId, participants);
   const isAlone = connection === 'connected' && participants.length === 1;
+  const isOwnShown = ownScreen?.isOn === true;
+  const others = participants
+    .filter(({ screen }) => screen !== undefined)
+    .map((participant) => ({
+      userId: participant.userId,
+      who: whoInWords(participant.userId, namesOf(participant)),
+      screen: participant.screen,
+    }));
+  const [first] = others;
+  const isAnyShown = isOwnShown || first !== undefined;
+  const isWaiting = ownScreen !== undefined && !isOwnShown && first !== undefined;
+  const waitingId = useId();
 
   return (
     <div
@@ -45,24 +59,52 @@ export function CallScreen({ meeting, userId, call, onLeave }: CallScreenProps) 
         <output className="text-muted-foreground">
           {connection === 'connecting' && 'Connecting…'}
           {connection === 'reconnecting' && 'The connection is lost. Reconnecting…'}
+          {isOwnShown && <span className="sr-only">You are showing your screen. </span>}
+          {first !== undefined && <span className="sr-only">{first.who} is showing a screen.</span>}
           {isAlone && 'Only you are here. Your team can join from Meetings.'}
         </output>
       </header>
-      <ul
-        aria-label="In the call"
-        className="grid min-h-0 flex-1 auto-rows-fr grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3 overflow-auto"
-      >
-        {connection !== 'connecting' &&
-          participants.map((participant) => (
-            <Tile key={participant.userId} participant={participant} names={namesOf(participant)} />
-          ))}
-      </ul>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 landscape:flex-row">
+        {isAnyShown && <ShownScreens others={others} isOwnShown={isOwnShown} />}
+        <ScrollArea
+          className={
+            isAnyShown ? 'h-36 shrink-0 landscape:h-auto landscape:w-56' : 'min-h-0 min-w-0 flex-1'
+          }
+        >
+          <ul
+            aria-label="In the call"
+            className={
+              isAnyShown
+                ? 'grid auto-cols-[10rem] grid-flow-col gap-3 landscape:auto-cols-auto landscape:auto-rows-min landscape:grid-flow-row'
+                : 'grid auto-rows-fr grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3'
+            }
+          >
+            {connection !== 'connecting' &&
+              participants.map((participant) => (
+                <Tile
+                  key={participant.userId}
+                  participant={participant}
+                  names={namesOf(participant)}
+                />
+              ))}
+          </ul>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
+      </div>
       <div className="flex flex-col gap-2 empty:hidden">
         {devices.microphone.problem !== undefined && (
           <Message>{deviceAdvice('microphone', devices.microphone.problem)}</Message>
         )}
         {devices.camera.problem !== undefined && (
           <Message>{deviceAdvice('camera', devices.camera.problem)}</Message>
+        )}
+        {ownScreen?.problem !== undefined && !isWaiting && (
+          <Message>{screenAdvice(ownScreen.problem)}</Message>
+        )}
+        {isWaiting && (
+          <p id={waitingId} className="text-center text-muted-foreground">
+            {first.who} is showing a screen. You can show yours after it.
+          </p>
         )}
         {call.isSoundBlocked && (
           <Message>
@@ -79,6 +121,14 @@ export function CallScreen({ meeting, userId, call, onLeave }: CallScreenProps) 
           }}
           onTurn={call.turn}
         />
+        {ownScreen !== undefined && (
+          <ScreenButton
+            isOn={ownScreen.isOn}
+            isDisabled={turnable(ownScreen, connection).isChanging || isWaiting}
+            reasonId={isWaiting ? waitingId : undefined}
+            onTurn={call.turnScreen}
+          />
+        )}
         <Button variant="secondary" onClick={onLeave}>
           Leave
         </Button>
@@ -88,8 +138,11 @@ export function CallScreen({ meeting, userId, call, onLeave }: CallScreenProps) 
   );
 }
 
-/** A device can always be turned off, also while the others may still hear the user. */
-const turnable = (device: OwnDevice, connection: Call['connection']) => ({
+/** A device or a screen can always be turned off, also while the others may still hear the user. */
+const turnable = (
+  device: Pick<OwnDevice, 'isOn' | 'isChanging'>,
+  connection: Call['connection'],
+) => ({
   isOn: device.isOn,
   isChanging:
     device.isChanging ||
@@ -131,7 +184,11 @@ function Tile({ participant, names }: { participant: Participant; names: Names }
           : 'relative flex min-h-36 items-center justify-center overflow-hidden rounded-2xl bg-card'
       }
     >
-      {picture ?? <PersonAvatar name={memberName(userId, names.members)} size="large" />}
+      {picture === undefined ? (
+        <PersonAvatar name={memberName(userId, names.members)} size="large" />
+      ) : (
+        <div className="absolute inset-0">{picture}</div>
+      )}
       <div className="absolute inset-x-2 bottom-2 flex">
         <span className="flex max-w-full items-center gap-1.5 rounded-lg bg-background/80 px-2 py-1">
           <span className="truncate">{whoInWords(userId, names)}</span>
