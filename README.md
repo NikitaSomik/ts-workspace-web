@@ -34,6 +34,7 @@ with the alternatives that lost and what the choice costs.
 | How is a screen shown in a call? | One at a time, by anyone in the call, as a picture without sound | [0020](docs/adr/0020-one-screen-is-shown-at-a-time-and-without-sound.md) |
 | Where is a transcript read? | On its meeting's page, which asks for it until it is written; one's phrases in a row stand as one turn | [0021](docs/adr/0021-a-transcript-stands-on-its-meetings-page-and-shows-by-itself.md) |
 | How does a meeting lead to tasks? | A task is created from what someone said, beside the transcript, where the words stay marked and lead to it | [0022](docs/adr/0022-a-task-is-created-from-a-turn-of-the-transcript-beside-it.md) |
+| How does a task show where it came from? | It quotes the words from the transcript, and a link leads to them there | [0023](docs/adr/0023-a-task-quotes-the-words-it-came-from-and-leads-back-to-them.md) |
 
 The words are in the [glossary](GLOSSARY.md).
 
@@ -50,7 +51,8 @@ declines. The meetings of a workspace: whoever may host them starts one, with a 
 if they want, everyone sees those going on and those that ended, and who started one ends it.
 Whoever joins sees themselves and chooses their devices first; in the call they see who is there,
 speaks or is muted, and that the sound is recorded. After a recorded meeting its page shows who said
-what and when, as soon as it is written, and a task is created from the words beside them.
+what and when, as soon as it is written, and a task is created from the words
+beside them; the task quotes them and leads back.
 
 ## Quick start
 
