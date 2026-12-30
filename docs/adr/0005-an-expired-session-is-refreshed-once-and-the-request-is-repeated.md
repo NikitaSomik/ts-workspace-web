@@ -37,3 +37,10 @@ rotates on every use, and one used again within 30 seconds is still served
 
 - The first request after a pause takes three round trips.
 - An unsent form survives a refresh, but not a sign-in.
+- *Extended on 2026-12-30, in #26:* a request is done as whoever is signed in when it reaches
+  the monolith. When another account signs in in another tab, this tab's requests are done as
+  that account until it learns so from the message or on focus, and a request repeated after
+  the refresh is one of them. Not closed now: it takes two accounts in one browser within
+  seconds. The signal to close it, with the expected user's id on every write and a refusal
+  from the services, is a shared computer among the users or a report of a change made as
+  someone else.
