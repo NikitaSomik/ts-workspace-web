@@ -84,5 +84,5 @@ time. When it answers "Too many attempts", clear its counters, in the monolith's
 docker compose exec app php bin/console cache:pool:clear cache.rate_limiter
 ```
 
-After a change of the monolith's or Meet's API, `make contracts` copies their OpenAPI files and
-generates the types; `MONOLITH_REF` and `MEET_REF` name a branch other than `main`.
+After a change of a service's API, `make contracts` copies the OpenAPI files of all three and
+generates the types; `MONOLITH_REF`, `MEET_REF` and `TRANSCRIPT_REF` name a branch other than `main`.
